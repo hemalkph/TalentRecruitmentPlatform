@@ -1,4 +1,7 @@
-.page {
+/* Shared auth + dashboard styles, built on the design tokens in index.css. */
+
+.auth-page,
+.dashboard-page {
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -6,9 +9,17 @@
   padding: 1.5rem;
 }
 
-.card {
+.auth-status-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.auth-card,
+.dashboard-card {
   width: 100%;
-  max-width: 30rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -16,113 +27,165 @@
   box-shadow: 0 20px 45px -25px rgba(15, 23, 42, 0.45);
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 1.5rem;
 }
 
-.card__header {
+.auth-card {
+  max-width: 26rem;
+}
+
+.dashboard-card {
+  max-width: 34rem;
+}
+
+.auth-card__header {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
 }
 
-.eyebrow {
+.auth-eyebrow {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
 }
 
-.title {
+.auth-title,
+.dashboard-title {
   margin: 0;
-  font-size: 1.6rem;
-  line-height: 1.25;
+  font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-strong);
 }
 
-.status {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  border-radius: 12px;
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-}
-
-.status__label {
+.auth-subtitle {
   margin: 0;
   font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text);
+  color: var(--muted);
 }
 
-.status__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 0.95rem;
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
   font-weight: 500;
   color: var(--text);
 }
 
-.status__dot {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--muted);
-  flex-shrink: 0;
+.auth-field input {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-strong);
+  font-size: 1rem;
 }
 
-.status__badge--connected .status__dot {
-  background: #16a34a;
+.auth-field input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
-.status__badge--error .status__dot {
-  background: #dc2626;
+.auth-field__error {
+  color: #dc2626;
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
-.status__badge--checking .status__dot {
-  background: #d97706;
-}
-
-.status__detail {
+.auth-alert {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #b91c1c;
+  font-size: 0.9rem;
 }
 
-.button {
+.auth-button {
   appearance: none;
   border: none;
   border-radius: 10px;
-  padding: 0.85rem 1.25rem;
+  padding: 0.8rem 1.25rem;
   font-size: 1rem;
   font-weight: 600;
   color: #ffffff;
   background: var(--accent);
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.05s ease;
+  transition: background-color 0.15s ease;
 }
 
-.button:hover:not(:disabled) {
+.auth-button:hover:not(:disabled) {
   background: var(--accent-strong);
 }
 
-.button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.button:disabled {
+.auth-button:disabled {
   opacity: 0.6;
   cursor: progress;
 }
 
-.card__footer {
+.auth-button--ghost {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+.auth-button--ghost:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.auth-card__footer {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   color: var(--muted);
   text-align: center;
+}
+
+.auth-card__footer a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dashboard-details {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.dashboard-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.dashboard-details dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dashboard-details dd {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-strong);
 }

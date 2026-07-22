@@ -1,0 +1,99 @@
+using Microsoft.AspNetCore.Identity;
+using TalentRecruitment.API.Domain.Constants;
+using TalentRecruitment.API.Domain.Entities;
+
+namespace TalentRecruitment.API.Data;
+
+/// <summary>
+/// Seeds the four required roles and, only when explicitly configured, a single
+/// Administrator account. No email or password is ever hardcoded, an existing
+/// administrator's password is never overwritten, and no secret values are logged.
+/// </summary>
+public static class DataSeeder
+{
+    public static async Task SeedAsync(IServiceProvider services)
+    {
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var configuration = services.GetRequiredService<IConfiguration>();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DataSeeder");
+
+        await SeedRolesAsync(roleManager, logger);
+        await SeedAdministratorAsync(userManager, configuration, logger);
+    }
+
+    private static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager, ILogger logger)
+    {
+        foreach (var roleName in RoleNames.All)
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+            {
+                var result = await roleManager.CreateAsync(new IdentityRole<Guid>(roleName));
+                if (result.Succeeded)
+                {
+                    logger.LogInformation("Created role {Role}.", roleName);
+                }
+                else
+                {
+                    logger.LogError("Failed to create role {Role}: {Errors}",
+                        roleName, string.Join("; ", result.Errors.Select(e => e.Description)));
+                }
+            }
+        }
+    }
+
+    private static async Task SeedAdministratorAsync(
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration,
+        ILogger logger)
+    {
+        var email = configuration["SeedAdmin:Email"];
+        var password = configuration["SeedAdmin:Password"];
+
+        // Administrator seeding is opt-in: both values must be supplied (via user
+        // secrets / environment). Values themselves are never read into logs.
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            logger.LogInformation(
+                "Administrator seeding skipped: SeedAdmin:Email and SeedAdmin:Password are not both configured.");
+            return;
+        }
+
+        var existing = await userManager.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            // Never overwrite an existing administrator's password.
+            if (!await userManager.IsInRoleAsync(existing, RoleNames.Administrator))
+            {
+                await userManager.AddToRoleAsync(existing, RoleNames.Administrator);
+                logger.LogInformation("Existing account promoted to Administrator; password left unchanged.");
+            }
+            else
+            {
+                logger.LogInformation("Administrator account already present; no changes made.");
+            }
+
+            return;
+        }
+
+        var admin = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = configuration["SeedAdmin:FullName"] ?? "Platform Administrator",
+            EmailConfirmed = true,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        var createResult = await userManager.CreateAsync(admin, password);
+        if (!createResult.Succeeded)
+        {
+            logger.LogError("Failed to create Administrator account: {Errors}",
+                string.Join("; ", createResult.Errors.Select(e => e.Description)));
+            return;
+        }
+
+        await userManager.AddToRoleAsync(admin, RoleNames.Administrator);
+        logger.LogInformation("Administrator account created from configured SeedAdmin values.");
+    }
+}
