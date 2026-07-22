@@ -156,21 +156,101 @@ in Stage 0.*
   need appears, a module can be promoted to a service later. The reverse — merging
   premature microservices — is far harder.
 
-## Current Stage 0 limitations
+## Stage 1 — Authentication and Identity
 
-Stage 0 delivers only the project foundation. The following are intentionally
-**not** implemented yet:
+Stage 1 adds the authentication foundation. It begins populating the layers that
+Stage 0 only described:
 
-- No authentication or authorization.
-- No Entity Framework Core, database entities, migrations, or connection strings.
-- No application/service, domain, or infrastructure layers in code (they are
-  described here as the target design only).
-- No recruitment features (jobs, candidates, applications, matching).
+- **API/controller layer:** `AuthController` (`/api/auth/register`, `/login`, `/me`).
+- **Application/service layer:** `AuthService` (registration, login, current-user)
+  and `JwtTokenService` (token issuance).
+- **Domain layer:** `ApplicationUser`, `RoleNames`, and claim-type constants.
+- **Infrastructure/data-access layer:** `ApplicationDbContext` (EF Core + Identity),
+  the `InitialIdentity` migration, and `DataSeeder`.
+- **Database layer:** Azure SQL, reached only through EF Core.
+
+### Azure SQL and EF Core
+
+- `ApplicationDbContext` inherits `IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>`.
+- The database is Azure SQL, accessed with the `Microsoft.EntityFrameworkCore.SqlServer`
+  provider via `UseSqlServer(...)` with `EnableRetryOnFailure()` for Azure SQL's
+  transient connection faults.
+- The connection string is read from the `DefaultConnection` key and is treated as a
+  **secret**: it lives in user secrets or environment variables, never in
+  `appsettings.json`. If it is missing the application fails fast with a clear error.
+- A design-time factory (`ApplicationDbContextFactory`) lets `dotnet ef migrations add`
+  build the model without a live database or secret; `dotnet ef database update`
+  targets the real `DefaultConnection` when present.
+
+### Identity and JWT authentication
+
+- ASP.NET Core Identity is configured with `Guid` keys, a unique-email requirement,
+  and secure password rules (min length 8, upper/lower/digit/non-alphanumeric).
+- Authentication is stateless JWT bearer. Tokens are HMAC-SHA256 signed and carry:
+  the user id (`sub`), `email`, `full_name`, one `role` claim per role, and a unique
+  `jti`. Password hashes and security stamps are never included.
+- Token validation checks issuer, audience, lifetime, and signing key, with
+  `ClockSkew = TimeSpan.Zero`. Authentication middleware runs before authorization.
+- Non-secret JWT settings (`Jwt:Issuer`, `Jwt:Audience`, `Jwt:ExpiryMinutes`) live in
+  `appsettings.json`; the signing key `Jwt:Key` is a secret from user secrets/environment.
+
+### Role definitions
+
+Exactly four roles, used verbatim across backend, database, tokens, and docs — never
+abbreviated (no "Admin", "HR", "Manager"):
+
+- `Candidate` — every public self-registration.
+- `Recruiter`
+- `HiringManager`
+- `Administrator` — only ever created by the opt-in seeder.
+
+Public registration always creates a **Candidate**; the registration request cannot
+carry or influence a role. Roles and an optional administrator are created by
+`DataSeeder` (administrator only when both `SeedAdmin:Email` and `SeedAdmin:Password`
+are configured; an existing administrator's password is never overwritten).
+
+### Authentication endpoints
+
+| Method | Route                | Auth      | Success | Notable failures                 |
+| ------ | -------------------- | --------- | ------- | -------------------------------- |
+| POST   | `/api/auth/register` | anonymous | 201     | 409 duplicate email, 400 invalid |
+| POST   | `/api/auth/login`    | anonymous | 200     | 401 invalid credentials (generic)|
+| GET    | `/api/auth/me`       | bearer    | 200     | 401 without a valid token        |
+
+Controllers return DTOs only; `ApplicationUser` is never exposed directly. Login
+failures are deliberately generic and never reveal whether the email or the password
+was wrong.
+
+### Frontend login workflow
+
+- `AuthProvider` holds auth state; `authService`/`apiClient` centralise API calls
+  using `VITE_API_BASE_URL`. `ProtectedRoute` guards the dashboard.
+- Register or Login → the JWT is stored → the app calls `/api/auth/me` to load the
+  current user → the dashboard shows the user's name, email, and roles.
+- On reload, a stored token is re-validated against `/api/auth/me`, so the session
+  survives refresh. Logout clears the token and returns to the login page.
+
+### JWT browser-storage trade-off
+
+For this prototype the JWT is stored in `localStorage` for simplicity and reload
+persistence. `localStorage` is readable by any script on the origin, so it is exposed
+to XSS. A production system should keep a short-lived token in memory and use an
+httpOnly, Secure, SameSite refresh cookie that JavaScript cannot read. Only the token
+is stored client-side — never passwords or profile data.
+
+## Current limitations (through Stage 1)
+
+Implemented so far: the project foundation (Stage 0) and authentication (Stage 1).
+The following remain intentionally **not** implemented:
+
+- No recruitment features (candidate profiles, jobs, applications, matching,
+  interviews), analytics, or administration screens.
 - No AI/ML features or external-service integrations.
-- No design patterns beyond the default controller structure.
-- The only backend endpoint is `GET /api/health`, which returns a static status
-  payload.
-- The frontend provides a landing page and a backend connectivity check only.
-- HTTPS redirection is enforced outside the Development environment; in
-  Development the API is reachable over plain HTTP to avoid dev-certificate
-  friction for the local SPA (HTTPS remains available via Kestrel).
+- No role-specific portals or authorization policies beyond authentication and the
+  role claims themselves.
+- No refresh tokens, email confirmation, password reset, or account lockout flows.
+- Automated tests cover JWT claims/expiry and DTO validation only; there are **no**
+  database integration tests yet.
+- HTTPS redirection is enforced outside the Development environment; in Development the
+  API is reachable over plain HTTP to avoid dev-certificate friction for the local SPA
+  (HTTPS remains available via Kestrel).

@@ -1,19 +1,23 @@
 # Talent Recruitment Platform
 
 An AI-Powered Recruitment and Talent Management Platform, built as a university
-Software Architecture group assignment. This repository currently contains
-**Stage 0 — the project foundation**: a runnable ASP.NET Core Web API and a React
-frontend wired together with a health check, structured as a layered modular
-monolith ready for later feature work.
+Software Architecture group assignment, structured as a layered modular monolith.
+Implemented so far:
+
+- **Stage 0 — project foundation:** runnable ASP.NET Core Web API + React SPA and a health check.
+- **Stage 1 — authentication:** EF Core + Azure SQL, ASP.NET Core Identity (Guid keys),
+  JWT bearer auth, register/login/current-user APIs, and a login/register frontend.
 
 ## Technology stack
 
 | Area            | Technology                                             |
 | --------------- | ------------------------------------------------------ |
 | Backend         | C# · ASP.NET Core 10 Web API (controllers)             |
-| Frontend        | React · Vite · TypeScript                              |
-| API docs        | Swagger / OpenAPI (`Microsoft.AspNetCore.OpenApi` + Swagger UI) |
-| Database (later)| Azure SQL / SQL Server with Entity Framework Core      |
+| Frontend        | React · Vite · TypeScript · React Router               |
+| Auth            | ASP.NET Core Identity · JWT bearer authentication      |
+| Data access     | Entity Framework Core 10                               |
+| Database        | Azure SQL / SQL Server                                 |
+| API docs        | Swagger / OpenAPI (Swashbuckle) with JWT Authorize     |
 | Architecture    | Layered modular monolith                               |
 
 See [`docs/architecture.md`](docs/architecture.md) for the full architecture.
@@ -23,22 +27,27 @@ See [`docs/architecture.md`](docs/architecture.md) for the full architecture.
 ```
 TalentRecruitmentPlatform/
 ├── backend/
-│   └── TalentRecruitment.API/        ASP.NET Core Web API (net10.0)
-│       ├── Controllers/
-│       │   └── HealthController.cs    GET /api/health
-│       └── Program.cs                 App startup, CORS, OpenAPI/Swagger
+│   └── TalentRecruitment.API/         ASP.NET Core Web API (net10.0)
+│       ├── Configuration/             JwtOptions
+│       ├── Controllers/               HealthController, AuthController
+│       ├── Data/                      ApplicationDbContext, DataSeeder, Migrations/
+│       ├── Domain/                    ApplicationUser, RoleNames, claim types
+│       ├── DTOs/Auth/                 Register/Login/Auth/CurrentUser DTOs
+│       ├── Services/                  AuthService, JwtTokenService (+ interfaces)
+│       └── Program.cs                 Startup: EF Core, Identity, JWT, CORS, Swagger
 ├── frontend/                          React + Vite + TypeScript SPA
-│   ├── src/
-│   │   ├── App.tsx                     Landing page + Check API Health button
-│   │   └── ...
-│   └── .env.example                    VITE_API_BASE_URL template
-├── docs/
-│   └── architecture.md                Architecture documentation
-├── testing/                           (reserved for future tests)
-├── README.md
-├── .gitignore
-├── .env.example
-├── global.json                        Pins .NET SDK 10.0.301 (latest patch)
+│   └── src/
+│       ├── components/                AuthLayout
+│       ├── contexts/                  AuthProvider, useAuth
+│       ├── pages/                     Login, Register, Dashboard
+│       ├── routes/                    ProtectedRoute
+│       ├── services/                  apiClient, authService, tokenStorage
+│       └── types/                     auth types
+├── docs/architecture.md              Architecture documentation
+├── testing/TalentRecruitment.API.Tests   xUnit tests (JWT + DTO validation)
+├── .config/dotnet-tools.json         Local tool manifest (dotnet-ef 10.0.9)
+├── README.md · .gitignore · .env.example
+├── global.json                       Pins .NET SDK 10.0.301 (latest patch)
 └── TalentRecruitmentPlatform.sln
 ```
 
@@ -55,6 +64,48 @@ TalentRecruitmentPlatform/
 dotnet restore TalentRecruitmentPlatform.sln
 dotnet build TalentRecruitmentPlatform.sln
 ```
+
+The EF Core CLI is pinned as a local tool (`dotnet-ef` 10.0.9); restore it once with:
+
+```bash
+dotnet tool restore
+```
+
+## Configuration & secrets (user secrets)
+
+Secrets are **never** stored in `appsettings.json` or committed. Provide them through
+user secrets (or environment variables). Run these from `backend/TalentRecruitment.API`
+and substitute your own values — the placeholders below are not real secrets:
+
+```bash
+# Azure SQL connection string
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<your-azure-sql-connection-string>"
+
+# JWT signing key (use a long, random value, e.g. `openssl rand -base64 48`)
+dotnet user-secrets set "Jwt:Key" "<your-long-random-signing-key>"
+
+# OPTIONAL — seed one Administrator (only if BOTH are set)
+dotnet user-secrets set "SeedAdmin:Email" "<admin-email>"
+dotnet user-secrets set "SeedAdmin:Password" "<admin-password>"
+```
+
+Non-secret JWT settings (`Jwt:Issuer`, `Jwt:Audience`, `Jwt:ExpiryMinutes`) live in
+`appsettings.json`. The app fails fast with a clear message if `DefaultConnection` or
+`Jwt:Key` is missing.
+
+## Database & migrations
+
+The `InitialIdentity` migration creates the ASP.NET Core Identity schema (users, roles,
+claims, logins, tokens) with `Guid` keys plus the custom `FullName` / `CreatedAtUtc`
+columns. Apply it to the configured Azure SQL database (from `backend/TalentRecruitment.API`):
+
+```bash
+dotnet ef database update
+```
+
+On first run the app seeds the four roles (`Candidate`, `Recruiter`, `HiringManager`,
+`Administrator`) and, if `SeedAdmin:*` is configured, one Administrator. Never edit
+generated migration files by hand.
 
 ## Frontend setup
 
@@ -89,7 +140,8 @@ The API listens on:
 In Development, HTTPS redirection is disabled so the SPA can call the API over
 plain HTTP without trusting the local dev certificate. Swagger UI is available at
 `http://localhost:5119/swagger` and the OpenAPI document at
-`http://localhost:5119/openapi/v1.json`.
+`http://localhost:5119/swagger/v1/swagger.json`. Use the **Authorize** button in
+Swagger to paste a JWT and call protected endpoints.
 
 **Terminal 2 — frontend SPA:**
 
@@ -98,9 +150,10 @@ cd frontend
 npm run dev
 ```
 
-The frontend runs at `http://localhost:5173`. Open it, click **Check API
-Health**, and you should see *"API connected successfully"*. The backend CORS
-policy allows exactly this origin.
+The frontend runs at `http://localhost:5173` (the only origin the backend CORS
+policy allows). Register a candidate or sign in, and the protected dashboard shows
+your name, email, and roles; reloading keeps you signed in, and **Log out** clears
+the session.
 
 ## Health endpoint
 
@@ -123,25 +176,55 @@ Quick check:
 curl http://localhost:5119/api/health
 ```
 
+## Authentication endpoints
+
+| Method | Route                | Auth      | Success | Notable failures                  |
+| ------ | -------------------- | --------- | ------- | --------------------------------- |
+| POST   | `/api/auth/register` | anonymous | 201     | 409 duplicate email · 400 invalid |
+| POST   | `/api/auth/login`    | anonymous | 200     | 401 invalid credentials (generic) |
+| GET    | `/api/auth/me`       | bearer    | 200     | 401 without a valid token         |
+
+Registration always creates a **Candidate** — a role can never be requested by the
+client. Login failures are generic and do not reveal whether the email or password
+was wrong. Successful register/login return a JWT plus safe user info (no password
+hashes). Roles used verbatim: `Candidate`, `Recruiter`, `HiringManager`,
+`Administrator`.
+
+```jsonc
+// POST /api/auth/register
+{ "fullName": "Nimal Perera", "email": "nimal@example.com", "password": "SecurePassword123!" }
+```
+
+## JWT browser-storage trade-off
+
+For this prototype the frontend stores the JWT in `localStorage` (simple and survives
+reloads). `localStorage` is readable by any JavaScript on the origin, so it is exposed
+to XSS. A production system should keep a short-lived token in memory plus an httpOnly,
+Secure, SameSite refresh cookie the browser JS cannot read. Only the token is stored
+client-side — never passwords or profile data.
+
 ## Current implementation status
 
-Stage 0 (project foundation) is complete:
+Stage 0 (foundation) and Stage 1 (authentication) are complete:
 
-- ✅ Solution, layered folder structure, `global.json`, `.gitignore`, env templates
-- ✅ ASP.NET Core 10 Web API (controllers) targeting `net10.0`
-- ✅ `GET /api/health` returning a static status payload
-- ✅ Named development CORS policy restricted to `http://localhost:5173`
-- ✅ Swagger / OpenAPI enabled in Development
-- ✅ React + Vite + TypeScript SPA with a backend connectivity check
+- ✅ ASP.NET Core 10 Web API (controllers), `GET /api/health`, dev CORS to `http://localhost:5173`
+- ✅ EF Core 10 + Azure SQL (`UseSqlServer` + retry), `ApplicationDbContext`, `InitialIdentity` migration
+- ✅ ASP.NET Core Identity (Guid keys, unique email, strong passwords, role support)
+- ✅ JWT bearer auth with id/email/full-name/role/jti claims; Swagger Authorize button
+- ✅ `register` / `login` / `me` endpoints; Candidate-only public registration
+- ✅ Role + optional-admin seeder (no hardcoded secrets)
+- ✅ React SPA: auth context, protected route, login/register/dashboard, logout
+- ✅ xUnit tests for JWT claims/expiry and DTO validation
 
-Not yet implemented (deferred to later stages): authentication, Entity Framework
-Core and database entities, recruitment modules, design patterns, and AI
-features. See the Stage 0 limitations in `docs/architecture.md`.
+Not yet implemented (later stages): recruitment modules (profiles, jobs, applications,
+matching, interviews), analytics, administration, AI features, refresh tokens, and
+database integration tests. See `docs/architecture.md`.
 
 ## Database note for Apple Silicon
 
-The database is introduced in a later stage; Stage 0 uses no database. When it is
-added, note the following for Apple Silicon (arm64) Macs:
+Stage 1 uses Azure SQL / SQL Server via EF Core. On Apple Silicon (arm64) Macs the
+simplest options for a reachable SQL endpoint are a cloud Azure SQL database or a
+local arm64 container:
 
 - **Azure SQL Edge** — Microsoft's traditional `mssql-server` container image was
   x64-only; **Azure SQL Edge** (`mcr.microsoft.com/azure-sql-edge`) is the
