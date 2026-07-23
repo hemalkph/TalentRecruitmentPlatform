@@ -189,3 +189,149 @@
   font-size: 1rem;
   color: var(--text-strong);
 }
+
+/* ---- Candidate profile page ---- */
+.candidate-page {
+  min-height: 100vh;
+  padding: 2rem 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.candidate-container {
+  width: 100%;
+  max-width: 46rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.candidate-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.candidate-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 20px 45px -25px rgba(15, 23, 42, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.candidate-section-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.candidate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.candidate-skill-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.candidate-skill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.candidate-skill {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  background: var(--surface-muted);
+}
+
+.candidate-skill__view {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.candidate-skill__meta {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.candidate-skill__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.candidate-skill__actions .auth-button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.candidate-skill__edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.candidate-skill__edit input,
+.candidate-skill__edit select {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+}
+
+.candidate-skill__edit .auth-button {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.candidate-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.candidate-success {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(22, 163, 74, 0.12);
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  color: #15803d;
+  font-size: 0.9rem;
+}
+
+.auth-field textarea,
+.auth-field select {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-strong);
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+@media (max-width: 40rem) {
+  .candidate-grid {
+    grid-template-columns: 1fr;
+  }
+}
