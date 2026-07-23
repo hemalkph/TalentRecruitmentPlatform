@@ -95,9 +95,14 @@ Non-secret JWT settings (`Jwt:Issuer`, `Jwt:Audience`, `Jwt:ExpiryMinutes`) live
 
 ## Database & migrations
 
-The `InitialIdentity` migration creates the ASP.NET Core Identity schema (users, roles,
-claims, logins, tokens) with `Guid` keys plus the custom `FullName` / `CreatedAtUtc`
-columns. Apply it to the configured Azure SQL database (from `backend/TalentRecruitment.API`):
+Migrations (apply with `dotnet ef database update` from `backend/TalentRecruitment.API`;
+first restore the EF tool with `dotnet tool restore`):
+
+- **`InitialIdentity`** — ASP.NET Core Identity schema (users, roles, claims, logins,
+  tokens) with `Guid` keys plus custom `FullName` / `CreatedAtUtc`.
+- **`AddCandidateProfilesAndSkills`** — `CandidateProfiles`, `Skills`, and
+  `CandidateSkills` with unique indexes (profile per user; normalized skill name),
+  a composite key, string-valued enum columns, and 0–60 check constraints.
 
 ```bash
 dotnet ef database update
@@ -195,6 +200,32 @@ hashes). Roles used verbatim: `Candidate`, `Recruiter`, `HiringManager`,
 { "fullName": "Nimal Perera", "email": "nimal@example.com", "password": "SecurePassword123!" }
 ```
 
+## Candidate endpoints (Slice A)
+
+All candidate profile/skill endpoints require the **Candidate** role; skill search
+requires any authenticated user. The user id always comes from the JWT — `UserId` is
+never accepted from the client. Enums are readable strings (e.g. `"Intermediate"`).
+
+| Method | Route                                 | Auth      | Success | Notable failures |
+| ------ | ------------------------------------- | --------- | ------- | ---------------- |
+| GET    | `/api/candidates/me/profile`          | Candidate | 200     | 404, 401, 403    |
+| PUT    | `/api/candidates/me/profile`          | Candidate | 200     | 400, 401, 403    |
+| GET    | `/api/candidates/me/skills`           | Candidate | 200     | 404 (no profile) |
+| POST   | `/api/candidates/me/skills`           | Candidate | 201     | 404, 409 (dup)   |
+| PUT    | `/api/candidates/me/skills/{skillId}` | Candidate | 200     | 404              |
+| DELETE | `/api/candidates/me/skills/{skillId}` | Candidate | 204     | 404              |
+| GET    | `/api/skills?search=`                 | any auth  | 200     | 400 (> 100 chars)|
+
+```jsonc
+// POST /api/candidates/me/skills
+{ "skillName": "C#", "proficiencyLevel": "Intermediate", "yearsOfExperience": 2 }
+```
+
+Shared `Skill` records are reused case-insensitively ("Java" / "java" / "  java " are
+one skill) and are never deleted when a candidate removes the skill from their profile.
+The candidate frontend lives at `/candidate/profile` (Candidate-only). See
+[`docs/contributions/member-2.md`](docs/contributions/member-2.md).
+
 ## JWT browser-storage trade-off
 
 For this prototype the frontend stores the JWT in `localStorage` (simple and survives
@@ -205,20 +236,21 @@ client-side — never passwords or profile data.
 
 ## Current implementation status
 
-Stage 0 (foundation) and Stage 1 (authentication) are complete:
+Stage 0 (foundation), Stage 1 (authentication), and Candidate Management Slice A are complete:
 
 - ✅ ASP.NET Core 10 Web API (controllers), `GET /api/health`, dev CORS to `http://localhost:5173`
-- ✅ EF Core 10 + Azure SQL (`UseSqlServer` + retry), `ApplicationDbContext`, `InitialIdentity` migration
+- ✅ EF Core 10 + Azure SQL (`UseSqlServer` + retry), `ApplicationDbContext`, migrations
 - ✅ ASP.NET Core Identity (Guid keys, unique email, strong passwords, role support)
 - ✅ JWT bearer auth with id/email/full-name/role/jti claims; Swagger Authorize button
 - ✅ `register` / `login` / `me` endpoints; Candidate-only public registration
-- ✅ Role + optional-admin seeder (no hardcoded secrets)
-- ✅ React SPA: auth context, protected route, login/register/dashboard, logout
-- ✅ xUnit tests for JWT claims/expiry and DTO validation
+- ✅ Candidate profile + skills: profile upsert, shared-skill reuse/normalization, skill CRUD, search
+- ✅ Backend Candidate-role authorization; ownership scoped to the JWT user id
+- ✅ React SPA: auth context, protected + Candidate-only routes, candidate profile page
+- ✅ xUnit tests: JWT claims/expiry, DTO validation, and candidate service (real SQLite relational DB)
 
-Not yet implemented (later stages): recruitment modules (profiles, jobs, applications,
-matching, interviews), analytics, administration, AI features, refresh tokens, and
-database integration tests. See `docs/architecture.md`.
+Not yet implemented (later slices/stages): resume upload/storage (Slice B), jobs,
+applications, matching, interviews, recruiter/hiring-manager/administrator features,
+analytics, AI integrations, and refresh tokens. See `docs/architecture.md`.
 
 ## Database note for Apple Silicon
 

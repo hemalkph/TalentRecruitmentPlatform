@@ -1,9 +1,8 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using TalentRecruitment.API.Domain.Constants;
 using TalentRecruitment.API.DTOs.Auth;
+using TalentRecruitment.API.Extensions;
 using TalentRecruitment.API.Services.Interfaces;
 
 namespace TalentRecruitment.API.Controllers;
@@ -68,15 +67,13 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Me()
     {
-        var subject = User.FindFirstValue(AppClaimTypes.Subject)
-                      ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(subject, out var userId))
+        var userId = User.GetUserId();
+        if (userId is null)
         {
             return Unauthorized();
         }
 
-        var currentUser = await _authService.GetCurrentUserAsync(userId);
+        var currentUser = await _authService.GetCurrentUserAsync(userId.Value);
         return currentUser is null ? Unauthorized() : Ok(currentUser);
     }
 

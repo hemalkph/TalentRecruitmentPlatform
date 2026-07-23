@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -91,8 +92,14 @@ builder.Services.AddAuthorization();
 // --- Application services ---
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
 
-builder.Services.AddControllers();
+// Serialize/accept enums as readable strings (e.g. "Intermediate", not 1).
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 // --- Swagger / OpenAPI with JWT bearer support ---
 builder.Services.AddSwaggerGen(options =>

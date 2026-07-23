@@ -16,4 +16,10 @@ public class ApplicationUser : IdentityUser<Guid>
 
     /// <summary>UTC timestamp of when the account was created.</summary>
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+
+    /// <summary>
+    /// Optional candidate profile for this user (null for users who have not
+    /// created one, or who are not candidates). Does not affect authentication.
+    /// </summary>
+    public CandidateProfile? CandidateProfile { get; set; }
 }
