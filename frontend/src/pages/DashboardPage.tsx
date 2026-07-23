@@ -1,7 +1,9 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/useAuth';
 
 export function DashboardPage() {
   const { user, logout } = useAuth();
+  const isCandidate = user?.roles.includes('Candidate') ?? false;
 
   return (
     <main className="dashboard-page">
@@ -37,6 +39,12 @@ export function DashboardPage() {
           </dl>
         ) : (
           <p className="auth-status-screen">Loading your profile…</p>
+        )}
+
+        {isCandidate && (
+          <Link className="auth-button" to="/candidate/profile">
+            Manage candidate profile
+          </Link>
         )}
       </section>
     </main>
