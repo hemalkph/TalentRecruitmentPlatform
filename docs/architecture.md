@@ -281,18 +281,75 @@ It populates the Domain, Application/Service, and Data-access layers further:
   the dashboard links to it only for candidates. `candidateService` centralises the
   API calls using `VITE_API_BASE_URL` and the stored token; `UserId` is never sent.
 
-## Current limitations (through Candidate Slice A)
+## Job & Organization Management (Member 3)
 
-Implemented so far: foundation (Stage 0), authentication (Stage 1), and candidate
-profile/skill management (Slice A). The following remain intentionally **not** implemented:
+Member 3 adds the recruiter-facing recruitment module, layered on authentication and the
+shared `Skill` table from Candidate Management. It further populates every layer:
 
+- **Domain:** `Organization`, `Department`, `JobPosting`, `JobSkill` entities;
+  `EmploymentType`, `WorkplaceType`, `JobStatus` enums; `NameNormalizer` (a
+  general-purpose name normalizer, kept separate from `SkillNormalizer`).
+- **Application/Service:** `OrganizationService` (uniqueness + reference-safe deletion)
+  and `JobService` (ownership, lifecycle, shared-skill reuse, duplicate prevention),
+  each behind an interface returning DTOs via small result types.
+- **Infrastructure/Data-access:** a **specific** `IJobRepository` / `JobRepository`
+  (no generic repository) for recruiter-owned and published-job queries. The
+  `ApplicationDbContext` **is** the Unit of Work — no separate `UnitOfWork` abstraction;
+  the service owns `SaveChangesAsync` while sharing the scoped context with the repository.
+- **API/Controller:** `OrganizationsController` (any auth), `AdminOrganizationsController`
+  (Administrator), `RecruiterJobsController` (Recruiter), `JobsController` (any auth). The
+  recruiter id comes from the JWT via `ClaimsPrincipal.GetUserId()` — never the request body.
+- **Database:** the `AddOrganizationsDepartmentsAndJobs` migration.
+
+### Data model
+
+- `Organization.NormalizedName` is unique; `Department (OrganizationId, NormalizedName)`
+  is a composite unique index (same name allowed across organizations, not within one).
+- `JobPosting` belongs to an organization, a department, and a recruiter
+  (`CreatedByRecruiterId`). Deleting a referenced organization, department, or recruiter
+  is **Restricted** — it never cascade-deletes jobs; organization/department deletion is
+  reference-checked in the service and returns 409 rather than leaking an FK error.
+- `JobSkill` is the many-to-many join to the shared `Skill` table with composite key
+  `(JobPostingId, SkillId)`. Deleting a job **cascades** to its `JobSkill` rows; the
+  `JobSkill → Skill` FK is **Restrict**, so replacing/removing a job skill never deletes
+  the shared `Skill`. Enums persist as readable strings; experience has a 0–60 check,
+  salaries `decimal(18,2)` with non-negative and min ≤ max check constraints.
+
+### Lifecycle, ownership, and browsing
+
+- Lifecycle: **Draft → Published → Closed**, with **Archived** as a soft-delete (the row
+  is retained). Publishing requires ≥ 1 required skill and a future deadline when provided;
+  invalid transitions return 409.
+- Ownership is enforced on the backend; a recruiter can only act on their own jobs, and
+  another recruiter's job is reported as **404** (never 403).
+- Published-job browsing returns only `Published`, non-expired jobs, with filters and
+  pagination (max page size 50).
+
+### Frontend
+
+- `/recruiter/jobs`, `/recruiter/jobs/new`, `/recruiter/jobs/:id/edit` are guarded by
+  `RecruiterRoute` (authenticated **and** Recruiter); `/jobs` and `/jobs/:id` use
+  `ProtectedRoute` (any authenticated user). Create/Edit share a reusable `JobForm`.
+  `jobService` / `organizationService` centralise the API calls; role guards are UX only.
+
+## Current limitations (through Job & Organization Management)
+
+Implemented so far: foundation (Stage 0), authentication (Stage 1), candidate
+profile/skill management (Slice A), and job/organization management (Member 3). The
+following remain intentionally **not** implemented:
+
+- No **job applications** or anything downstream — application tracking, candidate
+  matching/ranking, recommendations, interviews, hiring-manager evaluations,
+  notifications, analytics, or AI. These are deferred to **Member 4**.
 - No resume upload/storage (deferred to **Slice B**).
-- No jobs, applications, matching, interviews, notifications, analytics, or
-  recruiter/hiring-manager/administrator features.
-- No role-specific portals beyond the Candidate profile area and role claims.
+- No administrator UI for organizations/departments; those mutations are
+  Administrator-only via the API/Swagger for now.
+- No role-specific portals beyond the Candidate profile area, the Recruiter job area, and
+  authenticated job browsing.
 - No refresh tokens, email confirmation, password reset, or account lockout flows.
-- Candidate service tests run on a real **SQLite** relational database; full HTTP
-  integration tests and Azure SQL runs happen where a database is reachable.
+- Service tests run on a real **SQLite** relational database; the Azure SQL migration and
+  the runtime workflow are exercised where a database is reachable. No HTTP integration
+  tests are claimed.
 - HTTPS redirection is enforced outside the Development environment; in Development the
   API is reachable over plain HTTP to avoid dev-certificate friction for the local SPA
   (HTTPS remains available via Kestrel).

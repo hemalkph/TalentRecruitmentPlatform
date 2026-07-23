@@ -22,6 +22,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     public DbSet<CandidateSkill> CandidateSkills => Set<CandidateSkill>();
 
+    public DbSet<Organization> Organizations => Set<Organization>();
+
+    public DbSet<Department> Departments => Set<Department>();
+
+    public DbSet<JobPosting> JobPostings => Set<JobPosting>();
+
+    public DbSet<JobSkill> JobSkills => Set<JobSkill>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -97,6 +105,121 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasOne(cs => cs.Skill)
                 .WithMany(s => s.CandidateSkills)
                 .HasForeignKey(cs => cs.SkillId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Organization>(entity =>
+        {
+            entity.HasKey(o => o.Id);
+
+            entity.Property(o => o.Name).IsRequired().HasMaxLength(200);
+            entity.Property(o => o.NormalizedName).IsRequired().HasMaxLength(200);
+            entity.Property(o => o.Description).HasMaxLength(2000);
+            entity.Property(o => o.WebsiteUrl).HasMaxLength(500);
+            entity.Property(o => o.HeadquartersLocation).HasMaxLength(200);
+
+            // Case-insensitive uniqueness across organizations.
+            entity.HasIndex(o => o.NormalizedName).IsUnique();
+        });
+
+        builder.Entity<Department>(entity =>
+        {
+            entity.HasKey(d => d.Id);
+
+            entity.Property(d => d.Name).IsRequired().HasMaxLength(150);
+            entity.Property(d => d.NormalizedName).IsRequired().HasMaxLength(150);
+            entity.Property(d => d.Description).HasMaxLength(1000);
+
+            // The same department name may exist in different organizations, but
+            // not twice within one organization.
+            entity.HasIndex(d => new { d.OrganizationId, d.NormalizedName }).IsUnique();
+
+            // Deleting an organization must not cascade-delete departments (and
+            // through them, jobs); references are checked explicitly in the service.
+            entity.HasOne(d => d.Organization)
+                .WithMany(o => o.Departments)
+                .HasForeignKey(d => d.OrganizationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<JobPosting>(entity =>
+        {
+            entity.HasKey(j => j.Id);
+
+            entity.Property(j => j.Title).IsRequired().HasMaxLength(200);
+            entity.Property(j => j.Description).IsRequired().HasMaxLength(5000);
+            entity.Property(j => j.Responsibilities).HasMaxLength(5000);
+            entity.Property(j => j.Location).HasMaxLength(200);
+            entity.Property(j => j.Currency).HasMaxLength(3);
+
+            // Store enums as readable strings rather than integers.
+            entity.Property(j => j.EmploymentType).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(j => j.WorkplaceType).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(j => j.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(j => j.MinimumEducationLevel).HasConversion<string>().HasMaxLength(20).IsRequired();
+
+            entity.Property(j => j.SalaryMinimum).HasPrecision(18, 2);
+            entity.Property(j => j.SalaryMaximum).HasPrecision(18, 2);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_JobPosting_MinimumYearsExperience",
+                    "[MinimumYearsExperience] >= 0 AND [MinimumYearsExperience] <= 60");
+                t.HasCheckConstraint(
+                    "CK_JobPosting_SalaryMinimum",
+                    "[SalaryMinimum] IS NULL OR [SalaryMinimum] >= 0");
+                t.HasCheckConstraint(
+                    "CK_JobPosting_SalaryMaximum",
+                    "[SalaryMaximum] IS NULL OR [SalaryMaximum] >= 0");
+                t.HasCheckConstraint(
+                    "CK_JobPosting_SalaryRange",
+                    "[SalaryMinimum] IS NULL OR [SalaryMaximum] IS NULL OR [SalaryMaximum] >= [SalaryMinimum]");
+            });
+
+            // Deleting an organization or department must not cascade-delete jobs.
+            entity.HasOne(j => j.Organization)
+                .WithMany(o => o.JobPostings)
+                .HasForeignKey(j => j.OrganizationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(j => j.Department)
+                .WithMany(d => d.JobPostings)
+                .HasForeignKey(j => j.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Deleting a recruiter must not cascade-delete their jobs.
+            entity.HasOne(j => j.CreatedByRecruiter)
+                .WithMany(u => u.CreatedJobPostings)
+                .HasForeignKey(j => j.CreatedByRecruiterId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<JobSkill>(entity =>
+        {
+            // Composite key prevents a posting listing the same skill twice.
+            entity.HasKey(js => new { js.JobPostingId, js.SkillId });
+
+            entity.Property(js => js.MinimumProficiencyLevel)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_JobSkill_MinimumYearsExperience",
+                "[MinimumYearsExperience] >= 0 AND [MinimumYearsExperience] <= 60"));
+
+            // Deleting a job removes its skill links.
+            entity.HasOne(js => js.JobPosting)
+                .WithMany(j => j.JobSkills)
+                .HasForeignKey(js => js.JobPostingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Removing a JobSkill must never delete the shared Skill; Restrict also
+            // blocks deleting a Skill that is still referenced by a posting.
+            entity.HasOne(js => js.Skill)
+                .WithMany()
+                .HasForeignKey(js => js.SkillId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

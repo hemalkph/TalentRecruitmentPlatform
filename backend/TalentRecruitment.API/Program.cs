@@ -9,6 +9,8 @@ using TalentRecruitment.API.Configuration;
 using TalentRecruitment.API.Data;
 using TalentRecruitment.API.Domain.Constants;
 using TalentRecruitment.API.Domain.Entities;
+using TalentRecruitment.API.Repositories;
+using TalentRecruitment.API.Repositories.Interfaces;
 using TalentRecruitment.API.Services;
 using TalentRecruitment.API.Services.Interfaces;
 
@@ -93,6 +95,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICandidateProfileService, CandidateProfileService>();
+builder.Services.AddScoped<IOrganizationService, OrganizationService>();
+builder.Services.AddScoped<IJobRepository, JobRepository>();
+builder.Services.AddScoped<IJobService, JobService>();
 
 // Serialize/accept enums as readable strings (e.g. "Intermediate", not 1).
 builder.Services.AddControllers()

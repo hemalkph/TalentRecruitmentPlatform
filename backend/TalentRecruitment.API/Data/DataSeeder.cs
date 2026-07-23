@@ -20,6 +20,7 @@ public static class DataSeeder
 
         await SeedRolesAsync(roleManager, logger);
         await SeedAdministratorAsync(userManager, configuration, logger);
+        await SeedRecruiterAsync(userManager, configuration, logger);
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager, ILogger logger)
@@ -95,5 +96,63 @@ public static class DataSeeder
 
         await userManager.AddToRoleAsync(admin, RoleNames.Administrator);
         logger.LogInformation("Administrator account created from configured SeedAdmin values.");
+    }
+
+    private static async Task SeedRecruiterAsync(
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration,
+        ILogger logger)
+    {
+        var email = configuration["SeedRecruiter:Email"];
+        var password = configuration["SeedRecruiter:Password"];
+        var fullName = configuration["SeedRecruiter:FullName"];
+
+        // Recruiter seeding is opt-in: all three values must be supplied (via user
+        // secrets / environment). Values themselves are never read into logs.
+        if (string.IsNullOrWhiteSpace(email)
+            || string.IsNullOrWhiteSpace(password)
+            || string.IsNullOrWhiteSpace(fullName))
+        {
+            logger.LogInformation(
+                "Recruiter seeding skipped: SeedRecruiter:Email, SeedRecruiter:Password and SeedRecruiter:FullName are not all configured.");
+            return;
+        }
+
+        var existing = await userManager.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            // Never overwrite an existing account's password.
+            if (!await userManager.IsInRoleAsync(existing, RoleNames.Recruiter))
+            {
+                await userManager.AddToRoleAsync(existing, RoleNames.Recruiter);
+                logger.LogInformation("Existing account promoted to Recruiter; password left unchanged.");
+            }
+            else
+            {
+                logger.LogInformation("Recruiter account already present; no changes made.");
+            }
+
+            return;
+        }
+
+        var recruiter = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = fullName,
+            EmailConfirmed = true,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        var createResult = await userManager.CreateAsync(recruiter, password);
+        if (!createResult.Succeeded)
+        {
+            logger.LogError("Failed to create Recruiter account: {Errors}",
+                string.Join("; ", createResult.Errors.Select(e => e.Description)));
+            return;
+        }
+
+        await userManager.AddToRoleAsync(recruiter, RoleNames.Recruiter);
+        logger.LogInformation("Recruiter account created from configured SeedRecruiter values.");
     }
 }
