@@ -238,19 +238,61 @@ to XSS. A production system should keep a short-lived token in memory and use an
 httpOnly, Secure, SameSite refresh cookie that JavaScript cannot read. Only the token
 is stored client-side — never passwords or profile data.
 
-## Current limitations (through Stage 1)
+## Candidate Management (Slice A)
 
-Implemented so far: the project foundation (Stage 0) and authentication (Stage 1).
-The following remain intentionally **not** implemented:
+Slice A is the first recruitment feature module, layered on top of authentication.
+It populates the Domain, Application/Service, and Data-access layers further:
 
-- No recruitment features (candidate profiles, jobs, applications, matching,
-  interviews), analytics, or administration screens.
-- No AI/ML features or external-service integrations.
-- No role-specific portals or authorization policies beyond authentication and the
-  role claims themselves.
+- **Domain:** `CandidateProfile`, `Skill`, `CandidateSkill` entities;
+  `EducationLevel` and `SkillProficiencyLevel` enums; `SkillNormalizer`.
+- **Application/Service:** `CandidateProfileService` holds all business rules
+  (ownership, skill normalization/reuse, duplicate prevention) behind
+  `ICandidateProfileService`, returning DTOs via a small result type.
+- **API/Controller:** `CandidatesController` (Candidate-only) and `SkillsController`
+  (any authenticated user). The user id comes from the JWT via a shared
+  `ClaimsPrincipal.GetUserId()` helper — never from the request body.
+- **Data-access/Database:** the `AddCandidateProfilesAndSkills` migration.
+
+### Data model
+
+- `CandidateProfile` ↔ `ApplicationUser` is one-to-one; `UserId` is unique, so a user
+  has at most one profile. `ApplicationUser` gained only an optional
+  `CandidateProfile?` navigation (authentication is unchanged).
+- `Skill` records are shared; `NormalizedName` (trimmed, whitespace-collapsed,
+  upper-cased) is unique, so "Java" / "java" / "  java " collapse to one record.
+- `CandidateSkill` is the many-to-many join with composite key
+  `(CandidateProfileId, SkillId)`, carrying proficiency and years. Deleting a profile
+  cascades to its links; the link→`Skill` FK is **Restrict**, so removing a candidate's
+  skill never deletes the shared `Skill`.
+- Enums persist as readable strings; `YearsOfExperience` has a 0–60 check constraint.
+
+### Ownership and validation
+
+- Every operation is scoped to the authenticated user id; one candidate can never
+  access another's data. Candidate endpoints require the `Candidate` role on the
+  **backend**, not just via frontend routing.
+- Requests are validated (required fields, max lengths matching the DB, 0–60 ranges,
+  valid enum values, non-blank skill names) and string values are trimmed. The DB
+  independently enforces uniqueness and the range check constraints.
+
+### Frontend
+
+- `/candidate/profile` is guarded by `CandidateRoute` (authenticated **and** Candidate);
+  the dashboard links to it only for candidates. `candidateService` centralises the
+  API calls using `VITE_API_BASE_URL` and the stored token; `UserId` is never sent.
+
+## Current limitations (through Candidate Slice A)
+
+Implemented so far: foundation (Stage 0), authentication (Stage 1), and candidate
+profile/skill management (Slice A). The following remain intentionally **not** implemented:
+
+- No resume upload/storage (deferred to **Slice B**).
+- No jobs, applications, matching, interviews, notifications, analytics, or
+  recruiter/hiring-manager/administrator features.
+- No role-specific portals beyond the Candidate profile area and role claims.
 - No refresh tokens, email confirmation, password reset, or account lockout flows.
-- Automated tests cover JWT claims/expiry and DTO validation only; there are **no**
-  database integration tests yet.
+- Candidate service tests run on a real **SQLite** relational database; full HTTP
+  integration tests and Azure SQL runs happen where a database is reachable.
 - HTTPS redirection is enforced outside the Development environment; in Development the
   API is reachable over plain HTTP to avoid dev-certificate friction for the local SPA
   (HTTPS remains available via Kestrel).
