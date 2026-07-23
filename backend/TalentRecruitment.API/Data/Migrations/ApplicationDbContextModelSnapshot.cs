@@ -227,6 +227,113 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EducationLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Headline")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ProfessionalSummary")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("YearsOfExperience")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("CandidateProfiles", t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateProfile_YearsOfExperience", "[YearsOfExperience] >= 0 AND [YearsOfExperience] <= 60");
+                        });
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateSkill", b =>
+                {
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProficiencyLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("YearsOfExperience")
+                        .HasColumnType("int");
+
+                    b.HasKey("CandidateProfileId", "SkillId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("CandidateSkills", t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateSkill_YearsOfExperience", "[YearsOfExperience] >= 0 AND [YearsOfExperience] <= 60");
+                        });
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Skill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Skills");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -276,6 +383,51 @@ namespace TalentRecruitment.API.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "User")
+                        .WithOne("CandidateProfile")
+                        .HasForeignKey("TalentRecruitment.API.Domain.Entities.CandidateProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateSkill", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.CandidateProfile", "CandidateProfile")
+                        .WithMany("CandidateSkills")
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.Skill", "Skill")
+                        .WithMany("CandidateSkills")
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("Skill");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationUser", b =>
+                {
+                    b.Navigation("CandidateProfile");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
+                {
+                    b.Navigation("CandidateSkills");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Skill", b =>
+                {
+                    b.Navigation("CandidateSkills");
                 });
 #pragma warning restore 612, 618
         }
