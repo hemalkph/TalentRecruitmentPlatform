@@ -1,6 +1,10 @@
 import { LandingActions } from './LandingActions';
 import { useReveal } from './useReveal';
 import { IconCalendar, IconCheck } from './icons';
+import RotatingText from './RotatingText';
+
+/** Short, thematic words that complete "Find the right ___". */
+const ROTATING_WORDS = ['opportunity', 'role', 'match', 'fit', 'team'];
 
 /**
  * Hero section: value proposition and primary actions on the left, an original
@@ -10,6 +14,9 @@ import { IconCalendar, IconCheck } from './icons';
  */
 export function LandingHero() {
   const ref = useReveal<HTMLDivElement>();
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   return (
     <section className="lp-hero" id="main-content" tabIndex={-1} aria-labelledby="lp-hero-heading">
@@ -17,7 +24,23 @@ export function LandingHero() {
         <div className="lp-hero__copy">
           <p className="lp-eyebrow">Recruitment, start to offer</p>
           <h1 className="lp-hero__title" id="lp-hero-heading">
-            Find the right opportunity. Build the right team.
+            <span className="lp-hero__title-line">
+              Find the right{' '}
+              <RotatingText
+                texts={ROTATING_WORDS}
+                mainClassName="lp-hero__rotating"
+                splitLevelClassName="lp-hero__rotating-word"
+                staggerFrom="last"
+                staggerDuration={0.02}
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '-120%' }}
+                transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+                rotationInterval={2200}
+                auto={!prefersReducedMotion}
+              />
+            </span>
+            <span className="lp-hero__title-line">Build the right team.</span>
           </h1>
           <p className="lp-hero__lead">
             A connected recruitment platform that helps candidates discover suitable roles and helps
