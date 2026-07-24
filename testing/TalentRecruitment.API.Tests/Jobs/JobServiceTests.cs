@@ -10,7 +10,8 @@ namespace TalentRecruitment.API.Tests.Jobs;
 
 public class JobServiceTests
 {
-    private static JobService NewService(ApplicationDbContext context) => new(new JobRepository(context), context);
+    private static JobService NewService(ApplicationDbContext context) =>
+        new(new JobRepository(context), context, new AuditLogService(new AuditLogRepository(context), context));
 
     private static JobService NewService(JobsTestDatabase db) => NewService(db.CreateContext());
 
