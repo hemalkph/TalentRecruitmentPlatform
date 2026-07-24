@@ -226,6 +226,73 @@ one skill) and are never deleted when a candidate removes the skill from their p
 The candidate frontend lives at `/candidate/profile` (Candidate-only). See
 [`docs/contributions/member-2.md`](docs/contributions/member-2.md).
 
+## Job & organization endpoints (Member 3)
+
+Listing organizations/departments and browsing published jobs is available to any
+authenticated user; organization/department mutations are **Administrator-only**; job
+management is **Recruiter-only**. The recruiter id always comes from the JWT — it is
+never accepted from the client. Enums are readable strings (e.g. `"FullTime"`).
+
+| Method | Route | Auth | Success | Notable failures |
+| ------ | ----- | ---- | ------- | ---------------- |
+| GET    | `/api/organizations` | any auth | 200 | 401 |
+| GET    | `/api/organizations/{organizationId}/departments` | any auth | 200 | 404 |
+| POST   | `/api/admin/organizations` | Administrator | 201 | 409 (dup name) |
+| PUT    | `/api/admin/organizations/{id}` | Administrator | 200 | 404, 409 |
+| DELETE | `/api/admin/organizations/{id}` | Administrator | 204 | 404, 409 (in use) |
+| POST   | `/api/admin/departments` | Administrator | 201 | 404 (org), 409 (dup) |
+| PUT    | `/api/admin/departments/{id}` | Administrator | 200 | 404, 409 |
+| DELETE | `/api/admin/departments/{id}` | Administrator | 204 | 404, 409 (in use) |
+| GET    | `/api/recruiter/jobs` | Recruiter | 200 | 401, 403 |
+| GET    | `/api/recruiter/jobs/{id}` | Recruiter | 200 | 404 (missing/other owner) |
+| POST   | `/api/recruiter/jobs` | Recruiter | 201 | 400 |
+| PUT    | `/api/recruiter/jobs/{id}` | Recruiter | 200 | 400, 404, 409 |
+| PATCH  | `/api/recruiter/jobs/{id}/publish` | Recruiter | 200 | 404, 409 |
+| PATCH  | `/api/recruiter/jobs/{id}/close` | Recruiter | 200 | 404, 409 |
+| DELETE | `/api/recruiter/jobs/{id}` | Recruiter | 204 (archived) | 404 |
+| GET    | `/api/jobs` | any auth | 200 | 401 |
+| GET    | `/api/jobs/{id}` | any auth | 200 | 404 |
+
+Job lifecycle: **Draft → Published → Closed**, with **Archived** as a soft-delete
+(`DELETE` sets `Status = Archived` and retains the row). Publishing requires at least
+one required skill and a future deadline when one is provided. Browsing (`GET /api/jobs`)
+returns only Published, non-expired jobs and supports `search`, `organizationId`,
+`departmentId`, `employmentType`, `workplaceType`, and `maxYearsExperience` filters with
+pagination (max page size 50). Job skills reuse the shared `Skill` table
+case-insensitively and never delete it. The recruiter frontend lives under
+`/recruiter/jobs` (Recruiter-only) and browsing under `/jobs` (any authenticated user).
+Optional Recruiter seeding mirrors the admin seed (`SeedRecruiter:Email` /
+`:Password` / `:FullName`, all required). See
+[`docs/contributions/member-3.md`](docs/contributions/member-3.md).
+
+## Application endpoints (Member 4)
+
+Candidates apply to published jobs and track their applications; recruiters manage
+applicants for their own jobs. Candidate and recruiter ids come only from the JWT —
+never the request body. Status is a readable string (e.g. `"UnderReview"`). The React
+SPA now covers the full workflow (apply, candidate tracking + withdrawal, recruiter
+applicant management + status updates).
+
+| Method | Route | Auth | Success | Notable failures |
+| ------ | ----- | ---- | ------- | ---------------- |
+| POST   | `/api/jobs/{jobId}/applications` | Candidate | 201 | 400 (no profile), 404 (job not open), 409 (dup) |
+| GET    | `/api/candidates/me/applications` | Candidate | 200 | 401 |
+| GET    | `/api/candidates/me/applications/{id}` | Candidate | 200 | 404 |
+| PATCH  | `/api/candidates/me/applications/{id}/withdraw` | Candidate | 200 | 404, 409 (terminal) |
+| GET    | `/api/recruiter/jobs/{jobId}/applications` | Recruiter | 200 | 404 (not owner) |
+| GET    | `/api/recruiter/applications/{id}` | Recruiter | 200 | 404 |
+| PATCH  | `/api/recruiter/applications/{id}/status` | Recruiter | 200 | 404, 409 (invalid transition) |
+
+Status lifecycle: `Submitted → UnderReview → Shortlisted → InterviewScheduled → Selected`,
+with `Rejected` reachable from any active state and `Withdrawn` set only by the
+candidate. `Selected`/`Rejected`/`Withdrawn` are terminal; invalid transitions return
+409. A candidate may apply to a job at most once (unique index). Every status change
+writes an immutable history record (from/to status, JWT user id, optional note,
+timestamp). The candidate application UI lives under `/candidate/applications` and
+`/jobs/:jobId/apply` (Candidate-only); recruiter applicant management under
+`/recruiter/jobs/:jobId/applications` and `/recruiter/applications/:id` (Recruiter-only).
+See [`docs/contributions/member-4.md`](docs/contributions/member-4.md).
+
 ## JWT browser-storage trade-off
 
 For this prototype the frontend stores the JWT in `localStorage` (simple and survives
@@ -236,7 +303,9 @@ client-side — never passwords or profile data.
 
 ## Current implementation status
 
-Stage 0 (foundation), Stage 1 (authentication), and Candidate Management Slice A are complete:
+Stage 0 (foundation), Stage 1 (authentication), Candidate Management Slice A, Job &
+Organization Management (Member 3), and Job Applications (Member 4, backend + frontend)
+are complete:
 
 - ✅ ASP.NET Core 10 Web API (controllers), `GET /api/health`, dev CORS to `http://localhost:5173`
 - ✅ EF Core 10 + Azure SQL (`UseSqlServer` + retry), `ApplicationDbContext`, migrations
@@ -244,13 +313,21 @@ Stage 0 (foundation), Stage 1 (authentication), and Candidate Management Slice A
 - ✅ JWT bearer auth with id/email/full-name/role/jti claims; Swagger Authorize button
 - ✅ `register` / `login` / `me` endpoints; Candidate-only public registration
 - ✅ Candidate profile + skills: profile upsert, shared-skill reuse/normalization, skill CRUD, search
-- ✅ Backend Candidate-role authorization; ownership scoped to the JWT user id
-- ✅ React SPA: auth context, protected + Candidate-only routes, candidate profile page
-- ✅ xUnit tests: JWT claims/expiry, DTO validation, and candidate service (real SQLite relational DB)
+- ✅ Organizations & departments (Administrator-only mutations, unique names, reference-safe delete)
+- ✅ Recruiter jobs: Draft → Published → Closed lifecycle, Archived soft-delete, shared-skill reuse
+- ✅ Published-job browsing (Published/non-expired only) with filters + pagination (max page 50)
+- ✅ Specific `IJobRepository`; `ApplicationDbContext` as the Unit of Work; optional Recruiter seeding
+- ✅ Backend role authorization; recruiter ownership scoped to the JWT id (cross-recruiter → 404)
+- ✅ React SPA: auth context, protected + Candidate/Recruiter role routes, recruiter & browse pages
+- ✅ Job applications: apply once per job, candidate tracking + withdrawal, recruiter status transitions
+- ✅ Immutable application status-history with an enforced transition matrix; specific `IApplicationRepository`
+- ✅ Application frontend: candidate apply/tracking/withdraw + recruiter applicant management with status-history timeline
+- ✅ xUnit tests (88): JWT, DTO validation, candidate + job/organization + application services (real SQLite relational DB)
 
-Not yet implemented (later slices/stages): resume upload/storage (Slice B), jobs,
-applications, matching, interviews, recruiter/hiring-manager/administrator features,
-analytics, AI integrations, and refresh tokens. See `docs/architecture.md`.
+Not yet implemented (later work): interview scheduling/entities and hiring-manager
+evaluations (deferred to **Member 6**); candidate matching/ranking, recommendations,
+notifications, analytics, AI, and resume parsing; resume upload/storage (Slice B); a full
+administrator UI; and refresh tokens. See `docs/architecture.md`.
 
 ## Database note for Apple Silicon
 

@@ -153,6 +153,43 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("JobApplicationId", "ChangedAtUtc");
+
+                    b.ToTable("ApplicationStatusHistories");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -307,6 +344,263 @@ namespace TalentRecruitment.API.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Department", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Departments");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AppliedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CoverLetter")
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("WithdrawnAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("JobPostingId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("JobPostingId", "CandidateProfileId")
+                        .IsUnique();
+
+                    b.ToTable("JobApplications");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobPosting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ApplicationDeadlineUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByRecruiterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmploymentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MinimumEducationLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("MinimumYearsExperience")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Responsibilities")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("SalaryMaximum")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("SalaryMinimum")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WorkplaceType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByRecruiterId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("JobPostings", t =>
+                        {
+                            t.HasCheckConstraint("CK_JobPosting_MinimumYearsExperience", "[MinimumYearsExperience] >= 0 AND [MinimumYearsExperience] <= 60");
+
+                            t.HasCheckConstraint("CK_JobPosting_SalaryMaximum", "[SalaryMaximum] IS NULL OR [SalaryMaximum] >= 0");
+
+                            t.HasCheckConstraint("CK_JobPosting_SalaryMinimum", "[SalaryMinimum] IS NULL OR [SalaryMinimum] >= 0");
+
+                            t.HasCheckConstraint("CK_JobPosting_SalaryRange", "[SalaryMinimum] IS NULL OR [SalaryMaximum] IS NULL OR [SalaryMaximum] >= [SalaryMinimum]");
+                        });
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobSkill", b =>
+                {
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MinimumProficiencyLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("MinimumYearsExperience")
+                        .HasColumnType("int");
+
+                    b.HasKey("JobPostingId", "SkillId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("JobSkills", t =>
+                        {
+                            t.HasCheckConstraint("CK_JobSkill_MinimumYearsExperience", "[MinimumYearsExperience] >= 0 AND [MinimumYearsExperience] <= 60");
+                        });
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Organization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("HeadquartersLocation")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WebsiteUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Organizations");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Skill", b =>
                 {
                     b.Property<Guid>("Id")
@@ -385,6 +679,25 @@ namespace TalentRecruitment.API.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "ChangedByUser")
+                        .WithMany("ApplicationStatusChanges")
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.JobApplication", "JobApplication")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("JobApplication");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
                 {
                     b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "User")
@@ -415,14 +728,120 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.Navigation("Skill");
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Department", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.Organization", "Organization")
+                        .WithMany("Departments")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.CandidateProfile", "CandidateProfile")
+                        .WithMany("Applications")
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.JobPosting", "JobPosting")
+                        .WithMany("Applications")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobPosting", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "CreatedByRecruiter")
+                        .WithMany("CreatedJobPostings")
+                        .HasForeignKey("CreatedByRecruiterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.Department", "Department")
+                        .WithMany("JobPostings")
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.Organization", "Organization")
+                        .WithMany("JobPostings")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByRecruiter");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobSkill", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.JobPosting", "JobPosting")
+                        .WithMany("JobSkills")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+
+                    b.Navigation("Skill");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationUser", b =>
                 {
+                    b.Navigation("ApplicationStatusChanges");
+
                     b.Navigation("CandidateProfile");
+
+                    b.Navigation("CreatedJobPostings");
                 });
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
                 {
+                    b.Navigation("Applications");
+
                     b.Navigation("CandidateSkills");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Department", b =>
+                {
+                    b.Navigation("JobPostings");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
+                {
+                    b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobPosting", b =>
+                {
+                    b.Navigation("Applications");
+
+                    b.Navigation("JobSkills");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Organization", b =>
+                {
+                    b.Navigation("Departments");
+
+                    b.Navigation("JobPostings");
                 });
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Skill", b =>

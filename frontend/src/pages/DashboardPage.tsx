@@ -3,7 +3,9 @@ import { useAuth } from '../contexts/useAuth';
 
 export function DashboardPage() {
   const { user, logout } = useAuth();
-  const isCandidate = user?.roles.includes('Candidate') ?? false;
+  const roles = user?.roles ?? [];
+  const isCandidate = roles.includes('Candidate');
+  const isRecruiter = roles.includes('Recruiter');
 
   return (
     <main className="dashboard-page">
@@ -41,11 +43,27 @@ export function DashboardPage() {
           <p className="auth-status-screen">Loading your profile…</p>
         )}
 
-        {isCandidate && (
-          <Link className="auth-button" to="/candidate/profile">
-            Manage candidate profile
+        <nav className="dashboard-nav">
+          {isCandidate && (
+            <Link className="auth-button" to="/candidate/profile">
+              Candidate profile
+            </Link>
+          )}
+          {isCandidate && (
+            <Link className="auth-button" to="/candidate/applications">
+              My applications
+            </Link>
+          )}
+          {isRecruiter && (
+            <Link className="auth-button" to="/recruiter/jobs">
+              Manage jobs
+            </Link>
+          )}
+          {/* Browse jobs is available to every authenticated role. */}
+          <Link className="auth-button auth-button--ghost" to="/jobs">
+            Browse jobs
           </Link>
-        )}
+        </nav>
       </section>
     </main>
   );
