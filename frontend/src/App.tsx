@@ -4,10 +4,11 @@ import { CandidateRoute } from './routes/CandidateRoute';
 import { RecruiterRoute } from './routes/RecruiterRoute';
 import { HiringManagerRoute } from './routes/HiringManagerRoute';
 import { AdminRoute } from './routes/AdminRoute';
+import { AppShellLayout } from './components/layout/AppShellLayout';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
-import { DashboardPage } from './pages/DashboardPage';
+import { DashboardRouter } from './pages/DashboardRouter';
 import { CandidateProfilePage } from './pages/CandidateProfilePage';
 import { RecruiterJobsPage } from './pages/RecruiterJobsPage';
 import { CreateJobPage } from './pages/CreateJobPage';
@@ -46,14 +47,16 @@ function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      {/* Every authenticated page renders inside the shared portal shell. The
+          auth gate wraps the shell so it only mounts for signed-in users. */}
       <Route element={<ProtectedRoute />}>
-        {/* Role-aware dashboard — any authenticated user. */}
-        <Route path="/dashboard" element={<DashboardPage />} />
-        {/* Published-job browsing — any authenticated user. */}
-        <Route path="/jobs" element={<JobsPage />} />
-        <Route path="/jobs/:id" element={<JobDetailsPage />} />
-      </Route>
-      <Route element={<CandidateRoute />}>
+        <Route element={<AppShellLayout />}>
+          {/* Role-aware dashboard — any authenticated user. */}
+          <Route path="/dashboard" element={<DashboardRouter />} />
+          {/* Published-job browsing — any authenticated user. */}
+          <Route path="/jobs" element={<JobsPage />} />
+          <Route path="/jobs/:id" element={<JobDetailsPage />} />
+          <Route element={<CandidateRoute />}>
         <Route path="/candidate/profile" element={<CandidateProfilePage />} />
         {/* Applying and application tracking — Candidate role. */}
         <Route path="/jobs/:jobId/apply" element={<ApplyToJobPage />} />
@@ -96,6 +99,8 @@ function App() {
         <Route path="/admin/users/:userId" element={<AdminUserDetailsPage />} />
         <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
         <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
+      </Route>
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

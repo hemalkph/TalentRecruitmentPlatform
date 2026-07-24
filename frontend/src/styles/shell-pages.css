@@ -1,0 +1,47 @@
+/*
+ * Adapts the existing standalone, vanilla-CSS pages so they sit naturally inside
+ * the authenticated portal shell. Those pages were built as full-height, centred
+ * layouts with their own "Back to dashboard" top bars; inside the shell they
+ * should flow as normal content while the sidebar and header provide navigation.
+ *
+ * These overrides are scoped under `.app-shell`, so the standalone rendering of
+ * the same pages (were they ever used outside the shell) is unaffected.
+ */
+
+.app-shell .candidate-page,
+.app-shell .dashboard-page,
+.app-shell .auth-page {
+  min-height: 0;
+  display: block;
+  align-items: initial;
+  justify-content: initial;
+  padding: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .app-shell .candidate-page,
+  .app-shell .dashboard-page,
+  .app-shell .auth-page {
+    padding: 1.5rem 1.75rem;
+  }
+}
+
+.app-shell .candidate-container,
+.app-shell .candidate-container--wide {
+  max-width: 72rem;
+  margin: 0;
+}
+
+.app-shell .dashboard-card {
+  max-width: none;
+}
+
+/*
+ * The in-page "Back to dashboard" links and page eyebrow become redundant once
+ * the sidebar and breadcrumbs are present. Hide the redundant back links so the
+ * portal chrome is the single source of navigation.
+ */
+.app-shell .candidate-topbar > .auth-button--ghost[href='/dashboard'],
+.app-shell .dashboard-header > .auth-button--ghost {
+  display: none;
+}
