@@ -50,6 +50,11 @@ export function DashboardPage() {
             </Link>
           )}
           {isCandidate && (
+            <Link className="auth-button" to="/candidate/recommendations">
+              Recommended jobs
+            </Link>
+          )}
+          {isCandidate && (
             <Link className="auth-button" to="/candidate/applications">
               My applications
             </Link>
