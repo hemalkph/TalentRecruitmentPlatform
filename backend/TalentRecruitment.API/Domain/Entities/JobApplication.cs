@@ -35,4 +35,7 @@ public class JobApplication
 
     /// <summary>Immutable, chronological record of every status change.</summary>
     public ICollection<ApplicationStatusHistory> StatusHistory { get; set; } = new List<ApplicationStatusHistory>();
+
+    /// <summary>Interviews scheduled for this application (one per round number).</summary>
+    public ICollection<Interview> Interviews { get; set; } = new List<Interview>();
 }

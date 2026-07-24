@@ -14,7 +14,7 @@ public class ApplicationServiceTests
     private static ApplicationService NewService(ApplicationsTestDatabase db)
     {
         var ctx = db.CreateContext();
-        return new ApplicationService(new ApplicationRepository(ctx), ctx);
+        return new ApplicationService(new ApplicationRepository(ctx), ctx, new AuditLogService(new AuditLogRepository(ctx), ctx));
     }
 
     private static UpdateApplicationStatusRequest Status(ApplicationStatus status, string? note = null) =>

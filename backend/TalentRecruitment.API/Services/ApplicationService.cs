@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TalentRecruitment.API.Data;
+using TalentRecruitment.API.Domain.Constants;
 using TalentRecruitment.API.Domain.Entities;
 using TalentRecruitment.API.Domain.Enums;
 using TalentRecruitment.API.DTOs.Applications;
@@ -35,11 +36,13 @@ public class ApplicationService : IApplicationService
 
     private readonly IApplicationRepository _applications;
     private readonly ApplicationDbContext _db;
+    private readonly IAuditLogService _auditLog;
 
-    public ApplicationService(IApplicationRepository applications, ApplicationDbContext db)
+    public ApplicationService(IApplicationRepository applications, ApplicationDbContext db, IAuditLogService auditLog)
     {
         _applications = applications;
         _db = db;
+        _auditLog = auditLog;
     }
 
     public async Task<ApplicationResult<CandidateApplicationDetailsResponse>> ApplyToJobAsync(
@@ -90,6 +93,8 @@ public class ApplicationService : IApplicationService
         });
 
         _applications.AddApplication(application);
+        _auditLog.Record(candidateUserId, AuditActions.ApplicationSubmitted, AuditEntityTypes.Application, application.Id,
+            "Submitted a job application.", new Dictionary<string, string?> { ["status"] = ApplicationStatus.Submitted.ToString() });
 
         try
         {
@@ -185,6 +190,9 @@ public class ApplicationService : IApplicationService
             ChangedByUserId = candidateUserId,
             ChangedAtUtc = now
         });
+        _auditLog.Record(candidateUserId, AuditActions.ApplicationWithdrawn, AuditEntityTypes.Application, application.Id,
+            "Withdrew a job application.",
+            new Dictionary<string, string?> { ["from"] = from.ToString(), ["to"] = ApplicationStatus.Withdrawn.ToString() });
 
         await _db.SaveChangesAsync();
 
@@ -260,6 +268,9 @@ public class ApplicationService : IApplicationService
             Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
             ChangedAtUtc = now
         });
+        _auditLog.Record(recruiterId, AuditActions.ApplicationStatusChanged, AuditEntityTypes.Application, application.Id,
+            $"Changed application status from {from} to {newStatus}.",
+            new Dictionary<string, string?> { ["from"] = from.ToString(), ["to"] = newStatus.ToString() });
 
         await _db.SaveChangesAsync();
 

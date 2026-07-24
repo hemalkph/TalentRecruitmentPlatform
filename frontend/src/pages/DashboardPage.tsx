@@ -6,6 +6,8 @@ export function DashboardPage() {
   const roles = user?.roles ?? [];
   const isCandidate = roles.includes('Candidate');
   const isRecruiter = roles.includes('Recruiter');
+  const isHiringManager = roles.includes('HiringManager');
+  const isAdministrator = roles.includes('Administrator');
 
   return (
     <main className="dashboard-page">
@@ -59,9 +61,39 @@ export function DashboardPage() {
               My applications
             </Link>
           )}
+          {isCandidate && (
+            <Link className="auth-button" to="/candidate/interviews">
+              My interviews
+            </Link>
+          )}
           {isRecruiter && (
             <Link className="auth-button" to="/recruiter/jobs">
               Manage jobs
+            </Link>
+          )}
+          {isRecruiter && (
+            <Link className="auth-button" to="/recruiter/analytics">
+              Analytics
+            </Link>
+          )}
+          {isHiringManager && (
+            <Link className="auth-button" to="/hiring-manager/interviews">
+              Assigned interviews
+            </Link>
+          )}
+          {isAdministrator && (
+            <Link className="auth-button" to="/admin/users">
+              User management
+            </Link>
+          )}
+          {isAdministrator && (
+            <Link className="auth-button" to="/admin/analytics">
+              Platform analytics
+            </Link>
+          )}
+          {isAdministrator && (
+            <Link className="auth-button" to="/admin/audit-logs">
+              Audit logs
             </Link>
           )}
           {/* Browse jobs is available to every authenticated role. */}

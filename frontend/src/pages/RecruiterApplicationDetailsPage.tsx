@@ -74,9 +74,14 @@ export function RecruiterApplicationDetailsPage() {
             <h1 className="dashboard-title">Applicant details</h1>
           </div>
           {app && (
-            <Link className="auth-button auth-button--ghost" to={`/recruiter/jobs/${app.jobPostingId}/applications`}>
-              Back to applicants
-            </Link>
+            <div className="candidate-topbar__actions">
+              <Link className="auth-button auth-button--ghost" to={`/recruiter/applications/${app.id}/interviews`}>
+                Interviews
+              </Link>
+              <Link className="auth-button auth-button--ghost" to={`/recruiter/jobs/${app.jobPostingId}/applications`}>
+                Back to applicants
+              </Link>
+            </div>
           )}
         </header>
 

@@ -105,6 +105,11 @@ export function RecruiterJobsPage() {
                       Rank applicants
                     </Link>
                   )}
+                  {job.status !== 'Draft' && (
+                    <Link className="auth-button auth-button--ghost" to={`/recruiter/analytics/jobs/${job.id}`}>
+                      View analytics
+                    </Link>
+                  )}
                   {job.status === 'Draft' && (
                     <button
                       type="button"

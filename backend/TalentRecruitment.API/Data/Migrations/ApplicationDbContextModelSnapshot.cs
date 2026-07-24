@@ -264,6 +264,53 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid?>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("MetadataJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("Action", "CreatedAtUtc");
+
+                    b.HasIndex("ActorUserId", "CreatedAtUtc");
+
+                    b.HasIndex("EntityType", "EntityId");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -379,6 +426,156 @@ namespace TalentRecruitment.API.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Departments");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Interview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InterviewerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MeetingLink")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("RoundNumber")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ScheduledByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ScheduledEndUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ScheduledStartUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobApplicationId");
+
+                    b.HasIndex("ScheduledByUserId");
+
+                    b.HasIndex("InterviewerUserId", "ScheduledStartUtc");
+
+                    b.HasIndex("JobApplicationId", "RoundNumber")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "ScheduledStartUtc");
+
+                    b.ToTable("Interviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_Interview_EndAfterStart", "[ScheduledEndUtc] > [ScheduledStartUtc]");
+
+                            t.HasCheckConstraint("CK_Interview_RoundNumber", "[RoundNumber] >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.InterviewEvaluation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comments")
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<int>("CommunicationScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Concerns")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("CultureFitScore")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("EvaluatorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InterviewId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ProblemSolvingScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Recommendation")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Strengths")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TechnicalScore")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvaluatorUserId");
+
+                    b.HasIndex("InterviewId")
+                        .IsUnique();
+
+                    b.HasIndex("InterviewId", "EvaluatorUserId")
+                        .IsUnique();
+
+                    b.ToTable("InterviewEvaluations", t =>
+                        {
+                            t.HasCheckConstraint("CK_InterviewEvaluation_CommunicationScore", "[CommunicationScore] >= 1 AND [CommunicationScore] <= 5");
+
+                            t.HasCheckConstraint("CK_InterviewEvaluation_CultureFitScore", "[CultureFitScore] >= 1 AND [CultureFitScore] <= 5");
+
+                            t.HasCheckConstraint("CK_InterviewEvaluation_ProblemSolvingScore", "[ProblemSolvingScore] >= 1 AND [ProblemSolvingScore] <= 5");
+
+                            t.HasCheckConstraint("CK_InterviewEvaluation_TechnicalScore", "[TechnicalScore] >= 1 AND [TechnicalScore] <= 5");
+                        });
                 });
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
@@ -698,6 +895,16 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.Navigation("JobApplication");
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "ActorUser")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ActorUser");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
                 {
                     b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "User")
@@ -737,6 +944,52 @@ namespace TalentRecruitment.API.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Interview", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "Interviewer")
+                        .WithMany("InterviewsAssigned")
+                        .HasForeignKey("InterviewerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.JobApplication", "JobApplication")
+                        .WithMany("Interviews")
+                        .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "ScheduledBy")
+                        .WithMany("InterviewsScheduled")
+                        .HasForeignKey("ScheduledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Interviewer");
+
+                    b.Navigation("JobApplication");
+
+                    b.Navigation("ScheduledBy");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.InterviewEvaluation", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "Evaluator")
+                        .WithMany("InterviewEvaluations")
+                        .HasForeignKey("EvaluatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.Interview", "Interview")
+                        .WithOne("Evaluation")
+                        .HasForeignKey("TalentRecruitment.API.Domain.Entities.InterviewEvaluation", "InterviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evaluator");
+
+                    b.Navigation("Interview");
                 });
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
@@ -811,6 +1064,12 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.Navigation("CandidateProfile");
 
                     b.Navigation("CreatedJobPostings");
+
+                    b.Navigation("InterviewEvaluations");
+
+                    b.Navigation("InterviewsAssigned");
+
+                    b.Navigation("InterviewsScheduled");
                 });
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
@@ -825,8 +1084,15 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.Navigation("JobPostings");
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.Interview", b =>
+                {
+                    b.Navigation("Evaluation");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
                 {
+                    b.Navigation("Interviews");
+
                     b.Navigation("StatusHistory");
                 });
 

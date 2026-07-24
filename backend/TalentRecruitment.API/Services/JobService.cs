@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TalentRecruitment.API.Data;
 using TalentRecruitment.API.Domain;
+using TalentRecruitment.API.Domain.Constants;
 using TalentRecruitment.API.Domain.Entities;
 using TalentRecruitment.API.Domain.Enums;
 using TalentRecruitment.API.DTOs.Jobs;
@@ -22,11 +23,13 @@ public class JobService : IJobService
 
     private readonly IJobRepository _jobs;
     private readonly ApplicationDbContext _db;
+    private readonly IAuditLogService _auditLog;
 
-    public JobService(IJobRepository jobs, ApplicationDbContext db)
+    public JobService(IJobRepository jobs, ApplicationDbContext db, IAuditLogService auditLog)
     {
         _jobs = jobs;
         _db = db;
+        _auditLog = auditLog;
     }
 
     public async Task<JobResult<RecruiterJobResponse>> CreateJobAsync(Guid recruiterId, CreateJobRequest request)
@@ -86,6 +89,8 @@ public class JobService : IJobService
         }
 
         _jobs.AddJob(job);
+        _auditLog.Record(recruiterId, AuditActions.JobCreated, AuditEntityTypes.Job, job.Id,
+            $"Created draft job '{job.Title}'.", new Dictionary<string, string?> { ["status"] = job.Status.ToString() });
         await _db.SaveChangesAsync();
 
         return await BuildRecruiterResponseAsync(recruiterId, job.Id);
@@ -171,6 +176,8 @@ public class JobService : IJobService
             });
         }
 
+        _auditLog.Record(recruiterId, AuditActions.JobUpdated, AuditEntityTypes.Job, job.Id,
+            $"Updated job '{job.Title}'.");
         await _db.SaveChangesAsync();
         return await BuildRecruiterResponseAsync(recruiterId, job.Id);
     }
@@ -206,6 +213,8 @@ public class JobService : IJobService
         job.PublishedAtUtc = now;
         job.UpdatedAtUtc = now;
 
+        _auditLog.Record(recruiterId, AuditActions.JobPublished, AuditEntityTypes.Job, job.Id,
+            $"Published job '{job.Title}'.", new Dictionary<string, string?> { ["status"] = JobStatus.Published.ToString() });
         await _db.SaveChangesAsync();
         return await BuildRecruiterResponseAsync(recruiterId, job.Id);
     }
@@ -229,6 +238,8 @@ public class JobService : IJobService
         job.ClosedAtUtc = now;
         job.UpdatedAtUtc = now;
 
+        _auditLog.Record(recruiterId, AuditActions.JobClosed, AuditEntityTypes.Job, job.Id,
+            $"Closed job '{job.Title}'.", new Dictionary<string, string?> { ["status"] = JobStatus.Closed.ToString() });
         await _db.SaveChangesAsync();
         return await BuildRecruiterResponseAsync(recruiterId, job.Id);
     }
@@ -246,6 +257,8 @@ public class JobService : IJobService
         {
             job.Status = JobStatus.Archived;
             job.UpdatedAtUtc = DateTime.UtcNow;
+            _auditLog.Record(recruiterId, AuditActions.JobArchived, AuditEntityTypes.Job, job.Id,
+                $"Archived job '{job.Title}'.", new Dictionary<string, string?> { ["status"] = JobStatus.Archived.ToString() });
             await _db.SaveChangesAsync();
         }
 
