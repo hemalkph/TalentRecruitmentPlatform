@@ -34,4 +34,13 @@ public class ApplicationUser : IdentityUser<Guid>
     /// Optional navigation only; does not affect authentication behaviour.
     /// </summary>
     public ICollection<ApplicationStatusHistory> ApplicationStatusChanges { get; set; } = new List<ApplicationStatusHistory>();
+
+    /// <summary>Interviews this user scheduled as a recruiter. Optional navigation only.</summary>
+    public ICollection<Interview> InterviewsScheduled { get; set; } = new List<Interview>();
+
+    /// <summary>Interviews assigned to this user as a hiring-manager interviewer. Optional navigation only.</summary>
+    public ICollection<Interview> InterviewsAssigned { get; set; } = new List<Interview>();
+
+    /// <summary>Interview evaluations this user submitted as a hiring manager. Optional navigation only.</summary>
+    public ICollection<InterviewEvaluation> InterviewEvaluations { get; set; } = new List<InterviewEvaluation>();
 }

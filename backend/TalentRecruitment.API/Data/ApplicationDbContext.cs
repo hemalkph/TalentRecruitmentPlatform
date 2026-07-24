@@ -34,6 +34,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     public DbSet<ApplicationStatusHistory> ApplicationStatusHistories => Set<ApplicationStatusHistory>();
 
+    public DbSet<Interview> Interviews => Set<Interview>();
+
+    public DbSet<InterviewEvaluation> InterviewEvaluations => Set<InterviewEvaluation>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -286,6 +292,109 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
                 .WithMany(u => u.ApplicationStatusChanges)
                 .HasForeignKey(h => h.ChangedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Interview>(entity =>
+        {
+            entity.HasKey(i => i.Id);
+
+            entity.Property(i => i.Title).IsRequired().HasMaxLength(200);
+            entity.Property(i => i.Location).HasMaxLength(500);
+            entity.Property(i => i.MeetingLink).HasMaxLength(1000);
+            entity.Property(i => i.Notes).HasMaxLength(2000);
+
+            entity.Property(i => i.Mode).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(i => i.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Interview_RoundNumber", "[RoundNumber] >= 1");
+                t.HasCheckConstraint("CK_Interview_EndAfterStart", "[ScheduledEndUtc] > [ScheduledStartUtc]");
+            });
+
+            // One interview per round number per application.
+            entity.HasIndex(i => new { i.JobApplicationId, i.RoundNumber }).IsUnique();
+            // Query-support indexes.
+            entity.HasIndex(i => i.JobApplicationId);
+            entity.HasIndex(i => new { i.InterviewerUserId, i.ScheduledStartUtc });
+            entity.HasIndex(i => new { i.Status, i.ScheduledStartUtc });
+            entity.HasIndex(i => i.ScheduledByUserId);
+
+            // Interviews are never cascade-deleted with the application or the users.
+            entity.HasOne(i => i.JobApplication)
+                .WithMany(a => a.Interviews)
+                .HasForeignKey(i => i.JobApplicationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(i => i.ScheduledBy)
+                .WithMany(u => u.InterviewsScheduled)
+                .HasForeignKey(i => i.ScheduledByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(i => i.Interviewer)
+                .WithMany(u => u.InterviewsAssigned)
+                .HasForeignKey(i => i.InterviewerUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<InterviewEvaluation>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            // The average is derived and never stored.
+            entity.Ignore(e => e.AverageScore);
+
+            entity.Property(e => e.Recommendation).HasConversion<string>().HasMaxLength(20).IsRequired();
+            entity.Property(e => e.Strengths).HasMaxLength(2000);
+            entity.Property(e => e.Concerns).HasMaxLength(2000);
+            entity.Property(e => e.Comments).HasMaxLength(3000);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_InterviewEvaluation_TechnicalScore", "[TechnicalScore] >= 1 AND [TechnicalScore] <= 5");
+                t.HasCheckConstraint("CK_InterviewEvaluation_CommunicationScore", "[CommunicationScore] >= 1 AND [CommunicationScore] <= 5");
+                t.HasCheckConstraint("CK_InterviewEvaluation_ProblemSolvingScore", "[ProblemSolvingScore] >= 1 AND [ProblemSolvingScore] <= 5");
+                t.HasCheckConstraint("CK_InterviewEvaluation_CultureFitScore", "[CultureFitScore] >= 1 AND [CultureFitScore] <= 5");
+            });
+
+            // One evaluation per (interview, evaluator).
+            entity.HasIndex(e => new { e.InterviewId, e.EvaluatorUserId }).IsUnique();
+            entity.HasIndex(e => e.InterviewId);
+
+            // Deleting an interview removes its evaluation; the evaluator is retained.
+            entity.HasOne(e => e.Interview)
+                .WithOne(i => i.Evaluation)
+                .HasForeignKey<InterviewEvaluation>(e => e.InterviewId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Evaluator)
+                .WithMany(u => u.InterviewEvaluations)
+                .HasForeignKey(e => e.EvaluatorUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AuditLog>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+
+            entity.Property(a => a.Action).IsRequired().HasMaxLength(150);
+            entity.Property(a => a.EntityType).IsRequired().HasMaxLength(150);
+            entity.Property(a => a.Description).IsRequired().HasMaxLength(1000);
+            entity.Property(a => a.MetadataJson).HasMaxLength(4000);
+            entity.Property(a => a.CreatedAtUtc).IsRequired();
+
+            // Query-support indexes for the administrator audit search.
+            entity.HasIndex(a => a.CreatedAtUtc);
+            entity.HasIndex(a => new { a.ActorUserId, a.CreatedAtUtc });
+            entity.HasIndex(a => new { a.Action, a.CreatedAtUtc });
+            entity.HasIndex(a => new { a.EntityType, a.EntityId });
+
+            // Never cascade-delete audit history; the actor is retained (SetNull) even if
+            // the user were ever removed (user deletion is not implemented).
+            entity.HasOne(a => a.ActorUser)
+                .WithMany()
+                .HasForeignKey(a => a.ActorUserId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }
