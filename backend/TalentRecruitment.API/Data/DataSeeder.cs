@@ -21,6 +21,7 @@ public static class DataSeeder
         await SeedRolesAsync(roleManager, logger);
         await SeedAdministratorAsync(userManager, configuration, logger);
         await SeedRecruiterAsync(userManager, configuration, logger);
+        await SeedHiringManagerAsync(userManager, configuration, logger);
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole<Guid>> roleManager, ILogger logger)
@@ -154,5 +155,63 @@ public static class DataSeeder
 
         await userManager.AddToRoleAsync(recruiter, RoleNames.Recruiter);
         logger.LogInformation("Recruiter account created from configured SeedRecruiter values.");
+    }
+
+    private static async Task SeedHiringManagerAsync(
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration,
+        ILogger logger)
+    {
+        var email = configuration["SeedHiringManager:Email"];
+        var password = configuration["SeedHiringManager:Password"];
+        var fullName = configuration["SeedHiringManager:FullName"];
+
+        // Hiring-manager seeding is opt-in: all three values must be supplied (via user
+        // secrets / environment). Values themselves are never read into logs.
+        if (string.IsNullOrWhiteSpace(email)
+            || string.IsNullOrWhiteSpace(password)
+            || string.IsNullOrWhiteSpace(fullName))
+        {
+            logger.LogInformation(
+                "Hiring-manager seeding skipped: SeedHiringManager:Email, SeedHiringManager:Password and SeedHiringManager:FullName are not all configured.");
+            return;
+        }
+
+        var existing = await userManager.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            // Never recreate or overwrite an existing account's password.
+            if (!await userManager.IsInRoleAsync(existing, RoleNames.HiringManager))
+            {
+                await userManager.AddToRoleAsync(existing, RoleNames.HiringManager);
+                logger.LogInformation("Existing account promoted to HiringManager; password left unchanged.");
+            }
+            else
+            {
+                logger.LogInformation("Hiring-manager account already present; no changes made.");
+            }
+
+            return;
+        }
+
+        var hiringManager = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = fullName,
+            EmailConfirmed = true,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        var createResult = await userManager.CreateAsync(hiringManager, password);
+        if (!createResult.Succeeded)
+        {
+            logger.LogError("Failed to create Hiring-manager account: {Errors}",
+                string.Join("; ", createResult.Errors.Select(e => e.Description)));
+            return;
+        }
+
+        await userManager.AddToRoleAsync(hiringManager, RoleNames.HiringManager);
+        logger.LogInformation("Hiring-manager account created from configured SeedHiringManager values.");
     }
 }
