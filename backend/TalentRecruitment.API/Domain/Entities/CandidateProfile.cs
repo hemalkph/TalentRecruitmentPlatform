@@ -34,4 +34,7 @@ public class CandidateProfile
 
     /// <summary>The candidate's skills (join to shared <see cref="Skill"/> records).</summary>
     public ICollection<CandidateSkill> CandidateSkills { get; set; } = new List<CandidateSkill>();
+
+    /// <summary>The candidate's job applications.</summary>
+    public ICollection<JobApplication> Applications { get; set; } = new List<JobApplication>();
 }

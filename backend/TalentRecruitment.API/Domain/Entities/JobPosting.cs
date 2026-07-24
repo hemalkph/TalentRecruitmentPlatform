@@ -65,4 +65,7 @@ public class JobPosting
 
     /// <summary>Required/optional skills for this posting (join to shared <see cref="Skill"/>).</summary>
     public ICollection<JobSkill> JobSkills { get; set; } = new List<JobSkill>();
+
+    /// <summary>Applications submitted to this posting.</summary>
+    public ICollection<JobApplication> Applications { get; set; } = new List<JobApplication>();
 }
