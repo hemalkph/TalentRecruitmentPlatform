@@ -316,6 +316,65 @@ recruiter ranking orders a job's applicants by score. The candidate UI lives at
 `/recruiter/jobs/:jobId/ranked-applications`. See
 [`docs/contributions/member-5.md`](docs/contributions/member-5.md).
 
+## Interview & evaluation endpoints (Member 6 Phase A1)
+
+Recruiters schedule interview rounds for applications to their own jobs and assign a
+hiring-manager interviewer; the assigned manager submits a scored evaluation; candidates
+see only their own interviews (no evaluation content). Actor ids come only from the JWT.
+Enums are readable strings. Backend only in Phase A1 (no frontend yet).
+
+| Method | Route | Auth | Success | Notable failures |
+| ------ | ----- | ---- | ------- | ---------------- |
+| GET  | `/api/recruiter/hiring-managers` | Recruiter | 200 | 401/403 |
+| POST | `/api/recruiter/applications/{applicationId}/interviews` | Recruiter | 201 | 400, 404, 409 |
+| GET/PUT/PATCH | `/api/recruiter/interviews/{id}` (+ `/cancel`, `/evaluation`) | Recruiter | 200 | 404, 409 |
+| GET  | `/api/candidates/me/interviews[/{id}]` | Candidate | 200 | 404 |
+| GET  | `/api/hiring-manager/interviews[/{id}]` | HiringManager | 200 | 404 |
+| POST/GET | `/api/hiring-manager/interviews/{id}/evaluation` | HiringManager | 201/200 | 400, 404, 409 |
+
+Scheduling the first interview for a **Shortlisted** application moves it to
+**InterviewScheduled** (with status history) in one atomic transaction. Interviews have
+modes (Online needs a link, InPerson needs a location), unique round numbers per
+application, and overlap prevention per interviewer/application. Evaluations score four
+1–5 categories plus a recommendation; the **average is derived, never stored**; submitting
+completes the interview. Only the job-owning recruiter and the submitting manager may read
+an evaluation. Optional hiring-manager seeding uses `SeedHiringManager:Email` / `:Password`
+/ `:FullName`. See [`docs/contributions/member-6.md`](docs/contributions/member-6.md).
+
+## Administration, analytics & audit endpoints (Member 6 Phase A2)
+
+Administrators manage user accounts (list/search/detail, activate/deactivate, change the
+business role) and read platform analytics and the append-only audit log; recruiters read
+analytics scoped to their own jobs. Actor ids come only from the JWT. Backend only in
+Phase A2 (no frontend yet).
+
+| Method | Route | Auth | Success | Notable failures |
+| ------ | ----- | ---- | ------- | ---------------- |
+| GET   | `/api/admin/users` (search/`role`/`isActive`/paging) | Administrator | 200 | 401/403 |
+| GET   | `/api/admin/users/{userId}` | Administrator | 200 | 404 |
+| GET   | `/api/admin/roles` | Administrator | 200 | 401/403 |
+| PATCH | `/api/admin/users/{userId}/status` | Administrator | 200 | 400, 404, 409 |
+| PATCH | `/api/admin/users/{userId}/role` | Administrator | 200 | 400, 404, 409 |
+| GET   | `/api/admin/analytics/overview` | Administrator | 200 | 401/403 |
+| GET   | `/api/admin/analytics/hiring-funnel` | Administrator | 200 | 400 |
+| GET   | `/api/admin/audit-logs` (actor/action/entity/date/paging filters) | Administrator | 200 | 400 |
+| GET   | `/api/recruiter/analytics/overview` | Recruiter | 200 | 401/403 |
+| GET   | `/api/recruiter/analytics/jobs/{jobId}` | Recruiter | 200 | 404 |
+
+**Deactivation** uses ASP.NET Identity lockout (`LockoutEnd` = far future); reactivation
+clears it and login blocks a locked-out account (403). Because JWTs are stateless, a token
+issued **before** deactivation stays valid until it expires — the platform does not
+implement immediate token revocation. Admins cannot deactivate or demote **themselves**,
+and the **last active administrator** cannot be deactivated or demoted (all → 409). Admins
+never see or set passwords; there is no user deletion or impersonation. Analytics are
+**computed on demand** (server-side counts/groupings, never persisted) and use fixed
+enum-ordered status lists so absent statuses report `0`. The **audit log is append-only**
+(no update/delete API); each critical mutation — job create/update/publish/close/archive,
+application submit/withdraw/status-change, interview schedule/update/cancel, evaluation
+submit, and user deactivate/reactivate/role-change — records an actor, action, entity, and
+a short safe description with non-sensitive metadata only. See
+[`docs/contributions/member-6.md`](docs/contributions/member-6.md).
+
 ## JWT browser-storage trade-off
 
 For this prototype the frontend stores the JWT in `localStorage` (simple and survives
@@ -327,8 +386,9 @@ client-side — never passwords or profile data.
 ## Current implementation status
 
 Stage 0 (foundation), Stage 1 (authentication), Candidate Management Slice A, Job &
-Organization Management (Member 3), and Job Applications (Member 4, backend + frontend)
-are complete:
+Organization Management (Member 3), Job Applications (Member 4, backend + frontend),
+Matching (Member 5), and Interviews/Administration/Analytics/Audit (Member 6 Phase A1 +
+A2, backend) are complete:
 
 - ✅ ASP.NET Core 10 Web API (controllers), `GET /api/health`, dev CORS to `http://localhost:5173`
 - ✅ EF Core 10 + Azure SQL (`UseSqlServer` + retry), `ApplicationDbContext`, migrations
@@ -348,12 +408,15 @@ are complete:
 - ✅ Explainable matching: rule-based weighted scoring, candidate recommendations, recruiter applicant ranking (no scores persisted)
 - ✅ Strategy Pattern scoring behind `IMatchScoringStrategy`; deterministic sorting; specific `IMatchingRepository`
 - ✅ Matching frontend: candidate recommendations + per-job match explanation + recruiter applicant ranking with score/skill-breakdown components
-- ✅ xUnit tests (126): JWT, DTO validation, candidate/job/organization/application services + matching (real SQLite relational DB)
+- ✅ Interviews & evaluations (backend, Member 6 Phase A1): recruiter scheduling with rounds/overlap prevention, Shortlisted → InterviewScheduled transition, hiring-manager assignment + scored evaluations (derived average), evaluation privacy
+- ✅ Administration, analytics & audit (backend, Member 6 Phase A2): admin user management (search, activate/deactivate via Identity lockout, role change) with self/last-admin protection, on-demand admin + recruiter analytics, and an append-only audit log covering critical recruitment mutations
+- ✅ Member 6 frontend (Phase B): candidate interview viewing (no evaluation content), recruiter interview scheduling/edit/cancel + evaluation viewing, hiring-manager assigned-interview list + scored evaluation submission (server-derived average), admin user management + platform analytics + hiring funnel + append-only audit-log viewer, recruiter own-job analytics, and `HiringManager`/`Admin` route guards + role-aware dashboard navigation
+- ✅ xUnit tests (211): JWT, DTO validation, candidate/job/organization/application services + matching + interviews/evaluations + administration/analytics/audit (real SQLite relational DB)
 
-Not yet implemented (later work): interview scheduling/entities and hiring-manager
-evaluations (deferred to **Member 6**); notifications, analytics, AI/ML, and resume
-parsing; resume upload/storage (Slice B); a full administrator UI; and refresh tokens.
-See `docs/architecture.md`.
+Not yet implemented (later work): user deletion, admin password reset/impersonation, bulk
+import, and persisted analytics aggregates (out of scope); immediate JWT revocation on deactivation;
+notifications, calendar/video integration, offer letters, AI/ML, and resume parsing; resume
+upload/storage (Slice B); and refresh tokens. See `docs/architecture.md`.
 
 ## Database note for Apple Silicon
 

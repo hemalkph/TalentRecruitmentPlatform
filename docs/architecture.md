@@ -416,23 +416,122 @@ coverage, and matched/missing/experience-gap detail as labelled text (never colo
 no AI-confidence wording). `matchingService` centralises the calls; results are shown in
 the backend-provided order (no client re-sort); scores are never sent from the client.
 
-## Current limitations (through Candidate Matching)
+## Interviews & Evaluations (Member 6 Phase A1, backend)
+
+Member 6 Phase A1 adds interview scheduling and hiring-manager evaluations, reusing the
+existing application-status workflow (no second status system).
+
+- **Domain:** `Interview` and `InterviewEvaluation` entities; `InterviewMode`,
+  `InterviewStatus`, `EvaluationRecommendation` enums. Navigations added to
+  `ApplicationUser` (`InterviewsScheduled`, `InterviewsAssigned`, `InterviewEvaluations`)
+  and `JobApplication` (`Interviews`). The evaluation's average is a derived property,
+  never persisted.
+- **Application/Service:** `InterviewService` (scheduling, ownership, mode/time
+  validation, overlap prevention, the Shortlisted → InterviewScheduled transition with
+  history) and `InterviewEvaluationService` (assigned-manager-only submission, interview
+  completion, evaluation privacy). Both use the existing result/error pattern; the
+  atomic multi-write operations use a single `SaveChanges` (one transaction) — an explicit
+  user transaction is avoided because the SQL Server retrying execution strategy disallows it.
+- **Infrastructure/Data-access:** specific `IInterviewRepository` and
+  `IInterviewEvaluationRepository` (`AsNoTracking` reads, tracked mutation loads,
+  `CancellationToken`, no `SaveChanges`).
+- **API/Controller:** `RecruiterInterviewsController` (Recruiter),
+  `CandidateInterviewsController` (Candidate), `HiringManagerInterviewsController` and
+  `InterviewEvaluationsController` (HiringManager). Identities come from the JWT.
+- **Database:** the `AddInterviewsAndEvaluations` migration (unique
+  `(JobApplicationId, RoundNumber)` and `(InterviewId, EvaluatorUserId)` indexes;
+  round ≥ 1, end > start and 1–5 score check constraints; Restrict/Cascade FKs).
+
+Ownership/privacy: recruiters act only on interviews for their own jobs; candidates see
+only their own interviews (no evaluation content); hiring managers see only assigned
+interviews; cross-owner access is 404. The evaluator id and average score are never
+accepted from the client; the recruiter keeps using the application-status workflow
+(evaluations never auto-decide an application).
+
+## Administration, Analytics & Audit (Member 6 Phase A2, backend)
+
+Member 6 Phase A2 adds administrator user management, on-demand analytics, and an
+append-only audit log — no new recruitment workflow, no persisted aggregates.
+
+- **Domain:** an `AuditLog` entity (actor, action, entity type/id, description, optional
+  non-sensitive metadata JSON, UTC timestamp) with an optional `ActorUser` FK
+  (`OnDelete = SetNull`). `AuditActions`/`AuditEntityTypes` constants name the covered
+  events. No editable/deletable audit state exists.
+- **Application/Service:**
+  - `AdministrationService` (via `UserManager`) lists/searches users, activates/deactivates
+    accounts through **Identity lockout** (`LockoutEnd` = far future; reactivation clears
+    it), and changes the single business role by replacing role membership. Self-lockout,
+    self-demotion, and removing the **last active administrator** are all blocked (409). It
+    never exposes or mutates passwords, and never deletes users.
+  - `AnalyticsService` computes platform totals and current-status **hiring-funnel**
+    breakdowns for admins, and job-scoped analytics for the owning recruiter. Every figure
+    is a live DB count/grouping; nothing is stored. Fixed enum-ordered lists guarantee that
+    absent statuses report `0` (deterministic output).
+  - `AuditLogService` writes audit rows. Business mutations `Record()` into the shared
+    `ApplicationDbContext` so the audit row commits in the **same** `SaveChanges` as the
+    change it describes; Identity operations (which save through `UserManager`) use
+    `RecordAndSaveAsync` (record-after-success). Metadata is serialized and length-capped;
+    no secrets are recorded. `AuthService.LoginAsync` rejects a locked-out (deactivated)
+    account with a dedicated `AccountDeactivated` code → **403**.
+- **Infrastructure/Data-access:** specific `IAdministrationRepository`,
+  `IAnalyticsRepository`, and `IAuditLogRepository` (`AsNoTracking` reads, server-side
+  counts, roles fetched once per page — no N+1, no `SaveChanges`). Active/inactive is
+  determined by a `LockoutEnd` null-check (translates on both SQLite and SQL Server, unlike
+  `DateTimeOffset` ordering), valid because the app only ever sets `LockoutEnd` to null or
+  the far-future sentinel.
+- **API/Controller:** `AdminUsersController`, `AdminAnalyticsController`,
+  `AdminAuditLogsController` (all Administrator-only) and `RecruiterAnalyticsController`
+  (Recruiter). Controllers return DTOs only and take actor ids from the JWT.
+- **Database:** the `AddAuditLogs` migration creates `AuditLogs` with string-valued
+  action/entity columns, length caps, four query indexes (timestamp; actor+timestamp;
+  action+timestamp; entity type+id), and the `SetNull` actor FK.
+
+Because JWTs are stateless, a token issued **before** deactivation stays valid until it
+expires — the platform does **not** implement immediate token revocation (documented, not
+claimed).
+
+### Frontend (Member 6 Phase B)
+
+The React SPA gains the full role-based UI for the Member 6 backend, on the existing
+conventions (shared `apiClient`, `tokenStorage`, `useAuth`, page/card CSS — no new HTTP
+wrapper or UI framework). Focused type modules and services (`interviewService`,
+`administrationService`, `analyticsService`, `auditService`) mirror the DTOs with the exact
+enum strings; the audit service is search-only. New `HiringManagerRoute`/`AdminRoute` guards
+join the existing ones (UX only — the backend stays authoritative). Pages cover: candidate
+interview list/detail (no evaluation content); recruiter schedule/detail/edit/cancel with a
+shared `InterviewForm` and the secure hiring-manager lookup, plus evaluation viewing;
+hiring-manager assigned list/detail and the evaluation form (four 1–5 scores + recommendation,
+**no evaluator id or average entered** — the server derives the average); admin users
+(search/filter/paginate, safe fields only, activate/deactivate + role change with 409
+self/last-admin messages), platform analytics + current-status hiring funnel, and the
+append-only audit-log viewer (no edit/delete); and recruiter own-job analytics. Status and
+scores are conveyed by text (not colour alone), inputs are labelled, and tables collapse to
+cards on small screens. A single minimal, backward-compatible backend addition supported this
+work: `HiringManagerUserId` on the recruiter interview-detail DTO, so the edit form can
+pre-select the current interviewer (covered by a test; no schema/migration change).
+
+## Current limitations (through Administration, Analytics & Audit)
 
 Implemented so far: foundation (Stage 0), authentication (Stage 1), candidate
 profile/skill management (Slice A), job/organization management (Member 3), job
-applications (Member 4), and rule-based matching/recommendations/ranking (Member 5,
-backend). The following remain intentionally **not** implemented:
+applications (Member 4), rule-based matching/recommendations/ranking (Member 5),
+interviews/evaluations (Member 6 Phase A1, backend), and administration/analytics/audit
+(Member 6 Phase A2, backend), and the Member 6 **frontend** (Phase B). The following remain
+intentionally **not** implemented:
 
-- No **interview scheduling or interview entities**, and no hiring-manager evaluations
-  — deferred to **Member 6** (`InterviewScheduled` is only an application status here).
-- No AI/ML, embeddings, semantic search, notifications, analytics, or resume parsing
+- No **immediate JWT revocation** on deactivation (tokens issued before deactivation stay
+  valid until expiry); no user deletion, admin password reset/impersonation, bulk import,
+  private-data export, or persisted analytics aggregates.
+- No notifications, calendar/video integration, offer letters, or background jobs.
+- No AI/ML, embeddings, semantic search, or resume parsing
   (matching is rule-based and explainable — not AI).
 - No resume upload/storage (deferred to **Slice B**).
 - No administrator UI for organizations/departments; those mutations are
   Administrator-only via the API/Swagger for now.
 - No role-specific portals beyond the Candidate profile area, the Recruiter job area, and
   authenticated job browsing.
-- No refresh tokens, email confirmation, password reset, or account lockout flows.
+- No refresh tokens, email confirmation, or password reset. Account lockout is used only
+  for **administrative deactivation** (not failed-login throttling).
 - Service tests run on a real **SQLite** relational database; the Azure SQL migration and
   the runtime workflow are exercised where a database is reachable. No HTTP integration
   tests are claimed.
