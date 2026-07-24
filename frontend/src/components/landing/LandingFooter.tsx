@@ -55,9 +55,7 @@ export function LandingFooter() {
       <div className="lp-footer__top">
         <div className="lp-footer__brand">
           <a className="lp-brand" href="#top">
-            <span className="lp-brand__mark" aria-hidden="true">
-              TR
-            </span>
+            <img className="lp-brand__logo" src="/trp-logo.png" alt="" aria-hidden="true" />
             <span className="lp-brand__name">Talent Recruitment Platform</span>
           </a>
           <p className="lp-footer__tagline">
