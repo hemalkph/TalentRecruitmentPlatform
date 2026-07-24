@@ -1,6 +1,12 @@
 import { LandingActions } from './LandingActions';
 import { useReveal } from './useReveal';
 import { IconCalendar, IconCheck } from './icons';
+import RotatingText from './RotatingText';
+import { AnimatedPercent, ApplicationProgress } from './HeroPreviewMotion';
+
+/** Short, similar-length words that complete "Find the right ___" for both
+ * candidates and hiring teams — kept compact so the highlight pill stays tidy. */
+const ROTATING_WORDS = ['role', 'team', 'match', 'hire', 'fit'];
 
 /**
  * Hero section: value proposition and primary actions on the left, an original
@@ -17,7 +23,23 @@ export function LandingHero() {
         <div className="lp-hero__copy">
           <p className="lp-eyebrow">Recruitment, start to offer</p>
           <h1 className="lp-hero__title" id="lp-hero-heading">
-            Find the right opportunity. Build the right team.
+            <span className="lp-hero__title-line">
+              Find the right{' '}
+              <RotatingText
+                texts={ROTATING_WORDS}
+                mainClassName="lp-hero__rotating"
+                staggerFrom="last"
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '-120%' }}
+                staggerDuration={0.025}
+                splitLevelClassName="lp-hero__rotating-word"
+                transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+                rotationInterval={2200}
+                animatePresenceMode="popLayout"
+              />
+            </span>
+            Build the right team.
           </h1>
           <p className="lp-hero__lead">
             A connected recruitment platform that helps candidates discover suitable roles and helps
@@ -37,7 +59,7 @@ export function LandingHero() {
             </div>
             <div className="lp-match-summary">
               <div className="lp-match-summary__score">
-                <span className="lp-match-summary__value">82%</span>
+                <AnimatedPercent className="lp-match-summary__value" value={82} />
                 <span className="lp-match-summary__caption">overall match</span>
               </div>
               <div className="lp-match-summary__role">
@@ -60,12 +82,7 @@ export function LandingHero() {
 
           <div className="lp-preview-card lp-preview-card--progress">
             <span className="lp-preview-card__label">Application progress</span>
-            <div className="lp-progress-track">
-              <span className="lp-progress-step lp-progress-step--done">Applied</span>
-              <span className="lp-progress-step lp-progress-step--current">In review</span>
-              <span className="lp-progress-step">Interview</span>
-              <span className="lp-progress-step">Decision</span>
-            </div>
+            <ApplicationProgress />
           </div>
 
           <div className="lp-preview-card lp-preview-card--interview">

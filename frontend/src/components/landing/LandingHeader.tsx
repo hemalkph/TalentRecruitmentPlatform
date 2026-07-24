@@ -22,6 +22,7 @@ const NAV_LINKS: readonly NavLink[] = [
  */
 export function LandingHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const menuId = useId();
 
   // Close the mobile menu on Escape for keyboard users.
@@ -34,14 +35,27 @@ export function LandingHeader() {
     return () => window.removeEventListener('keydown', handleKeydown);
   }, [menuOpen]);
 
+  // Give the fixed header a solid, blurred background once the page scrolls.
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 8);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const headerClass = `lp-header${scrolled || menuOpen ? ' lp-header--solid' : ''}`;
+
   return (
-    <header className="lp-header">
+    <header className={headerClass}>
       <div className="lp-header__inner">
         <a className="lp-brand" href="#top">
           <span className="lp-brand__mark" aria-hidden="true">
             TR
           </span>
-          <span className="lp-brand__name">Talent Recruitment Platform</span>
+          <span className="lp-brand__name">
+            <span className="lp-brand__name-strong">Talent Recruitment</span>
+            <span className="lp-brand__name-accent">Platform</span>
+          </span>
         </a>
 
         <nav className="lp-nav lp-nav--desktop" aria-label="Primary">
