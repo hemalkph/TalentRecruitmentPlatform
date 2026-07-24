@@ -57,7 +57,7 @@ export function RecruiterJobsPage() {
           </div>
           <div className="job-topbar-actions">
             <Link className="auth-button" to="/recruiter/jobs/new">Create job</Link>
-            <Link className="auth-button auth-button--ghost" to="/">Back to dashboard</Link>
+            <Link className="auth-button auth-button--ghost" to="/dashboard">Back to dashboard</Link>
           </div>
         </header>
 

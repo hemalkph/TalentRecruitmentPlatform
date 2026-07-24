@@ -35,7 +35,7 @@ export function HiringManagerInterviewsPage() {
             <p className="auth-eyebrow">Talent Recruitment Platform</p>
             <h1 className="dashboard-title">Assigned interviews</h1>
           </div>
-          <Link className="auth-button auth-button--ghost" to="/">Back to dashboard</Link>
+          <Link className="auth-button auth-button--ghost" to="/dashboard">Back to dashboard</Link>
         </header>
 
         {loading ? (

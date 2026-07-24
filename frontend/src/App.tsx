@@ -4,6 +4,7 @@ import { CandidateRoute } from './routes/CandidateRoute';
 import { RecruiterRoute } from './routes/RecruiterRoute';
 import { HiringManagerRoute } from './routes/HiringManagerRoute';
 import { AdminRoute } from './routes/AdminRoute';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -41,10 +42,13 @@ import './App.css';
 function App() {
   return (
     <Routes>
+      {/* Public landing page — the application's entry route. */}
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<DashboardPage />} />
+        {/* Role-aware dashboard — any authenticated user. */}
+        <Route path="/dashboard" element={<DashboardPage />} />
         {/* Published-job browsing — any authenticated user. */}
         <Route path="/jobs" element={<JobsPage />} />
         <Route path="/jobs/:id" element={<JobDetailsPage />} />

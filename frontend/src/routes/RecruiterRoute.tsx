@@ -28,7 +28,7 @@ export function RecruiterRoute() {
           <p className="auth-subtitle">
             Job management is only available to Recruiter accounts.
           </p>
-          <Link className="auth-button auth-button--ghost" to="/">
+          <Link className="auth-button auth-button--ghost" to="/dashboard">
             Back to dashboard
           </Link>
         </section>

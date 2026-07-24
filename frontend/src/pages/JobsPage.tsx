@@ -110,7 +110,7 @@ export function JobsPage() {
             <p className="auth-eyebrow">Talent Recruitment Platform</p>
             <h1 className="dashboard-title">Browse jobs</h1>
           </div>
-          <Link className="auth-button auth-button--ghost" to="/">Back to dashboard</Link>
+          <Link className="auth-button auth-button--ghost" to="/dashboard">Back to dashboard</Link>
         </header>
 
         <section className="candidate-card">

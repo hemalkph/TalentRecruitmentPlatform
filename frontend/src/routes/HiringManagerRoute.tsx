@@ -28,7 +28,7 @@ export function HiringManagerRoute() {
           <p className="auth-subtitle">
             The interview area is only available to Hiring Manager accounts.
           </p>
-          <Link className="auth-button auth-button--ghost" to="/">
+          <Link className="auth-button auth-button--ghost" to="/dashboard">
             Back to dashboard
           </Link>
         </section>

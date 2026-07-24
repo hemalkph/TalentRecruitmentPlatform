@@ -207,7 +207,7 @@ export function CandidateProfilePage() {
             <p className="auth-eyebrow">Talent Recruitment Platform</p>
             <h1 className="dashboard-title">Candidate Profile</h1>
           </div>
-          <Link className="auth-button auth-button--ghost" to="/">
+          <Link className="auth-button auth-button--ghost" to="/dashboard">
             Back to dashboard
           </Link>
         </header>

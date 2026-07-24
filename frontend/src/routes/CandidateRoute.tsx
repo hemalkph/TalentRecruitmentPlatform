@@ -28,7 +28,7 @@ export function CandidateRoute() {
           <p className="auth-subtitle">
             The candidate profile area is only available to Candidate accounts.
           </p>
-          <Link className="auth-button auth-button--ghost" to="/">
+          <Link className="auth-button auth-button--ghost" to="/dashboard">
             Back to dashboard
           </Link>
         </section>

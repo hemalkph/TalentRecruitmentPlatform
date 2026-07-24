@@ -28,7 +28,7 @@ export function AdminRoute() {
           <p className="auth-subtitle">
             Platform administration is only available to Administrator accounts.
           </p>
-          <Link className="auth-button auth-button--ghost" to="/">
+          <Link className="auth-button auth-button--ghost" to="/dashboard">
             Back to dashboard
           </Link>
         </section>

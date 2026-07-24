@@ -92,7 +92,7 @@ export function CandidateRecommendationsPage() {
           </div>
           <div className="job-topbar-actions">
             <Link className="auth-button auth-button--ghost" to="/jobs">Browse all jobs</Link>
-            <Link className="auth-button auth-button--ghost" to="/">Back to dashboard</Link>
+            <Link className="auth-button auth-button--ghost" to="/dashboard">Back to dashboard</Link>
           </div>
         </header>
 
