@@ -293,6 +293,29 @@ timestamp). The candidate application UI lives under `/candidate/applications` a
 `/recruiter/jobs/:jobId/applications` and `/recruiter/applications/:id` (Recruiter-only).
 See [`docs/contributions/member-4.md`](docs/contributions/member-4.md).
 
+## Matching & recommendation endpoints (Member 5)
+
+Rule-based, weighted and **explainable** candidate-to-job matching (not AI). Scores are
+computed dynamically from shared `SkillId` matches and experience, normalized 0–100, and
+**never persisted**. Candidate/recruiter ids come only from the JWT. The React SPA now
+surfaces recommendations, a per-job match explanation, and recruiter applicant ranking.
+
+| Method | Route | Auth | Success | Notable failures |
+| ------ | ----- | ---- | ------- | ---------------- |
+| GET | `/api/jobs/{jobId}/match` | Candidate | 200 | 404 (not Published/expired), 409 (no profile) |
+| GET | `/api/candidates/me/recommendations` | Candidate | 200 | 401 |
+| GET | `/api/recruiter/jobs/{jobId}/ranked-applications` | Recruiter | 200 | 404 (not owner) |
+
+Each job skill is weighted (required = 3, preferred = 1); 70% of the weight rewards
+possessing the skill and 30% rewards meeting its minimum-years requirement. Results
+include a per-skill breakdown, missing required skills, and a human-readable summary.
+Recommendations return only Published, non-expired jobs the candidate hasn't applied to,
+sorted by score (deterministic tie-breaks), with `minScore`/search/filters and pagination;
+recruiter ranking orders a job's applicants by score. The candidate UI lives at
+`/candidate/recommendations` and `/jobs/:jobId/match`; recruiter ranking at
+`/recruiter/jobs/:jobId/ranked-applications`. See
+[`docs/contributions/member-5.md`](docs/contributions/member-5.md).
+
 ## JWT browser-storage trade-off
 
 For this prototype the frontend stores the JWT in `localStorage` (simple and survives
@@ -322,12 +345,15 @@ are complete:
 - ✅ Job applications: apply once per job, candidate tracking + withdrawal, recruiter status transitions
 - ✅ Immutable application status-history with an enforced transition matrix; specific `IApplicationRepository`
 - ✅ Application frontend: candidate apply/tracking/withdraw + recruiter applicant management with status-history timeline
-- ✅ xUnit tests (88): JWT, DTO validation, candidate + job/organization + application services (real SQLite relational DB)
+- ✅ Explainable matching: rule-based weighted scoring, candidate recommendations, recruiter applicant ranking (no scores persisted)
+- ✅ Strategy Pattern scoring behind `IMatchScoringStrategy`; deterministic sorting; specific `IMatchingRepository`
+- ✅ Matching frontend: candidate recommendations + per-job match explanation + recruiter applicant ranking with score/skill-breakdown components
+- ✅ xUnit tests (126): JWT, DTO validation, candidate/job/organization/application services + matching (real SQLite relational DB)
 
 Not yet implemented (later work): interview scheduling/entities and hiring-manager
-evaluations (deferred to **Member 6**); candidate matching/ranking, recommendations,
-notifications, analytics, AI, and resume parsing; resume upload/storage (Slice B); a full
-administrator UI; and refresh tokens. See `docs/architecture.md`.
+evaluations (deferred to **Member 6**); notifications, analytics, AI/ML, and resume
+parsing; resume upload/storage (Slice B); a full administrator UI; and refresh tokens.
+See `docs/architecture.md`.
 
 ## Database note for Apple Silicon
 
