@@ -30,6 +30,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     public DbSet<JobSkill> JobSkills => Set<JobSkill>();
 
+    public DbSet<JobApplication> JobApplications => Set<JobApplication>();
+
+    public DbSet<ApplicationStatusHistory> ApplicationStatusHistories => Set<ApplicationStatusHistory>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -220,6 +224,67 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasOne(js => js.Skill)
                 .WithMany()
                 .HasForeignKey(js => js.SkillId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<JobApplication>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+
+            entity.Property(a => a.CoverLetter).HasMaxLength(3000);
+
+            entity.Property(a => a.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            // A candidate may apply to a given job at most once.
+            entity.HasIndex(a => new { a.JobPostingId, a.CandidateProfileId }).IsUnique();
+
+            // Query-support indexes.
+            entity.HasIndex(a => a.Status);
+            entity.HasIndex(a => a.CandidateProfileId);
+            entity.HasIndex(a => a.JobPostingId);
+
+            // Applications are never cascade-deleted with the job or candidate profile.
+            entity.HasOne(a => a.JobPosting)
+                .WithMany(j => j.Applications)
+                .HasForeignKey(a => a.JobPostingId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(a => a.CandidateProfile)
+                .WithMany(p => p.Applications)
+                .HasForeignKey(a => a.CandidateProfileId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ApplicationStatusHistory>(entity =>
+        {
+            entity.HasKey(h => h.Id);
+
+            entity.Property(h => h.FromStatus)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(h => h.ToStatus)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(h => h.Note).HasMaxLength(1000);
+
+            // Fast chronological lookup of an application's history.
+            entity.HasIndex(h => new { h.JobApplicationId, h.ChangedAtUtc });
+
+            // Deleting an application removes its history; the changing user is retained.
+            entity.HasOne(h => h.JobApplication)
+                .WithMany(a => a.StatusHistory)
+                .HasForeignKey(h => h.JobApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(h => h.ChangedByUser)
+                .WithMany(u => u.ApplicationStatusChanges)
+                .HasForeignKey(h => h.ChangedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }
