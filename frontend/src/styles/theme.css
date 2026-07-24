@@ -1,0 +1,208 @@
+/*
+ * Tailwind v4 + shadcn/ui theme for the authenticated application.
+ *
+ * IMPORTANT — preflight safety: Tailwind (theme/base/components/utilities) is
+ * loaded into cascade layers here. The existing hand-written stylesheets
+ * (index.css, App.css, landing.css) remain UNLAYERED and therefore win over
+ * Tailwind's preflight in the cascade, so the public landing page, login and
+ * every existing feature page keep their original appearance. New authenticated
+ * shell / dashboard markup uses Tailwind utilities + shadcn components.
+ *
+ * Every colour below is taken directly from the existing design tokens in
+ * index.css / App.css — no new palette was introduced.
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Corner radius — matches the existing 10px buttons / 14–16px cards. */
+  --radius: 0.625rem;
+
+  /* Core surfaces (from --bg / --surface / --surface-muted). */
+  --background: #ffffff;
+  --foreground: #0f172a; /* --text-strong */
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  /* Brand blue (from --accent / --accent-strong). */
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+
+  /* Neutral slate surfaces for secondary / muted / hover. */
+  --secondary: #f8fafc; /* --surface-muted */
+  --secondary-foreground: #0f172a;
+  --muted: #f8fafc;
+  --muted-foreground: #64748b; /* --muted */
+  --accent: #f1f5f9; /* neutral hover surface — keeps brand blue for emphasis only */
+  --accent-foreground: #0f172a;
+
+  /* Danger (from the existing #dc2626 error colour). */
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  /* Lines & focus (from --border and --accent). */
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #2563eb;
+
+  /* Chart series — a coherent set drawn from the existing status palette. */
+  --chart-1: #2563eb; /* blue */
+  --chart-2: #0d9488; /* teal */
+  --chart-3: #d97706; /* amber */
+  --chart-4: #16a34a; /* green */
+  --chart-5: #7c3aed; /* purple */
+
+  /* Sidebar — a subtle slate surface so navigation separates from white content. */
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #334155; /* --text */
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef2f6;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #2563eb;
+
+  /*
+   * Semantic status tones — the exact colours the existing badges use.
+   * `base` is the accent line/dot; `foreground` is the readable text colour.
+   * Used by StatusBadge and dashboard accents. Soft backgrounds are produced
+   * at call sites with the /10–/15 opacity modifier.
+   */
+  --success: #16a34a;
+  --success-foreground: #15803d;
+  --warning: #d97706;
+  --warning-foreground: #b45309;
+  --danger: #dc2626;
+  --danger-foreground: #b91c1c;
+  --info: #2563eb;
+  --info-foreground: #1d4ed8;
+  --purple: #7c3aed;
+  --purple-foreground: #6d28d9;
+  --teal: #0d9488;
+  --teal-foreground: #0f766e;
+  --neutral: #64748b;
+  --neutral-foreground: #475569;
+}
+
+@theme inline {
+  /* Space Grotesk is already loaded in index.html. */
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-purple: var(--purple);
+  --color-purple-foreground: var(--purple-foreground);
+  --color-teal: var(--teal);
+  --color-teal-foreground: var(--teal-foreground);
+  --color-neutral: var(--neutral);
+  --color-neutral-foreground: var(--neutral-foreground);
+}
+
+/*
+ * Scope Tailwind's preflight base defaults to authenticated shell markup only,
+ * as an extra guard on top of the layer ordering. The shell root sets sane
+ * borders/rings for shadcn components.
+ */
+@layer base {
+  [data-app-shell] *,
+  [data-app-shell] *::before,
+  [data-app-shell] *::after {
+    border-color: var(--border);
+  }
+}
+
+/*
+ * Bridge for existing feature pages (jobs, applications, interviews, admin, …)
+ * rendered INSIDE the authenticated shell. These pages keep their original
+ * standalone stylesheets; here we only drop their full-viewport height and outer
+ * padding so they flow as content panes within the shell (which supplies the
+ * padding). This intentionally does NOT affect the public login/register pages,
+ * which render outside [data-app-shell] and stay full-screen. Unlayered so it
+ * overrides the unlayered App.css rules it adjusts.
+ */
+[data-app-shell] .candidate-page,
+[data-app-shell] .dashboard-page,
+[data-app-shell] .auth-page {
+  min-height: 0;
+  padding: 0;
+}
+
+[data-app-shell] .auth-status-screen {
+  min-height: 30vh;
+}
+
+/* Honour reduced-motion within the authenticated shell (sidebar transitions,
+   hover lifts, chart/skeleton animation). */
+@media (prefers-reduced-motion: reduce) {
+  [data-app-shell] *,
+  [data-app-shell] *::before,
+  [data-app-shell] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/*
+ ---break---
+ */
+.dark {
+  --sidebar: hsl(240 5.9% 10%);
+  --sidebar-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-primary: hsl(224.3 76.3% 48%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(240 3.7% 15.9%);
+  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-border: hsl(240 3.7% 15.9%);
+  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+}
