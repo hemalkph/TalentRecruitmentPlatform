@@ -379,16 +379,54 @@ candidate profile and job lifecycle (Phase A backend + Phase B frontend).
   centralises the calls and never sends candidate/recruiter ids. Role guards are UX only —
   the backend remains authoritative.
 
-## Current limitations (through Job Applications)
+## Candidate Matching & Recommendations (Member 5)
+
+Member 5 adds rule-based, explainable candidate-to-job matching — no AI/ML. Scores are
+computed dynamically from existing data and never persisted (Phase A backend + Phase B
+frontend).
+
+- **Domain (calculated, non-EF):** `Domain/Matching/MatchScoreResult` and
+  `SkillMatchResult`.
+- **Strategy Pattern:** `Services/Matching/IMatchScoringStrategy` with the concrete
+  `SkillExperienceMatchScoringStrategy` (Singleton — pure and stateless). Weights
+  required = 3, preferred = 1; per skill, 70% presence + 30% experience adequacy; the
+  final score is Σ actual ÷ Σ maximum contributions × 100, clamped and 2-decimal rounded.
+  Matching keys on the shared `SkillId`.
+- **Application/Service:** `MatchingService` loads source data via `IMatchingRepository`,
+  delegates scoring, and applies deterministic ranking/filtering/pagination in memory
+  (a computed score cannot be ordered in SQL). No writes.
+- **Infrastructure/Data-access:** a **specific**, read-only `IMatchingRepository`
+  (`AsNoTracking`, `CancellationToken`; database-supported filters applied before
+  materialization; never calls `SaveChanges`).
+- **API/Controller:** `MatchingController` (Candidate) exposes `GET /api/jobs/{jobId}/match`
+  and `GET /api/candidates/me/recommendations`; `RecruiterMatchingController` (Recruiter)
+  exposes `GET /api/recruiter/jobs/{jobId}/ranked-applications`. Identities come from the
+  JWT; controllers return DTOs only.
+- **No database changes:** no entities, no migration — matching persists nothing.
+
+Ownership/visibility: only Published, non-expired jobs are candidate-matchable
+(Draft/Closed/Archived/expired → 404); recommendations exclude jobs already applied to;
+recruiters rank only their own jobs' applicants (cross-owner → 404).
+
+**Frontend (Phase B):** `CandidateRecommendationsPage` (`/candidate/recommendations`) and
+`JobMatchPage` (`/jobs/:jobId/match`) are Candidate-guarded; `RecruiterRankedApplicationsPage`
+(`/recruiter/jobs/:jobId/ranked-applications`) is Recruiter-guarded. Reusable
+`MatchScoreBadge` and `SkillMatchBreakdown` components present scores, required-skill
+coverage, and matched/missing/experience-gap detail as labelled text (never colour alone,
+no AI-confidence wording). `matchingService` centralises the calls; results are shown in
+the backend-provided order (no client re-sort); scores are never sent from the client.
+
+## Current limitations (through Candidate Matching)
 
 Implemented so far: foundation (Stage 0), authentication (Stage 1), candidate
-profile/skill management (Slice A), job/organization management (Member 3), and job
-applications (Member 4, backend). The following remain intentionally **not** implemented:
+profile/skill management (Slice A), job/organization management (Member 3), job
+applications (Member 4), and rule-based matching/recommendations/ranking (Member 5,
+backend). The following remain intentionally **not** implemented:
 
 - No **interview scheduling or interview entities**, and no hiring-manager evaluations
   — deferred to **Member 6** (`InterviewScheduled` is only an application status here).
-- No candidate matching/ranking, recommendations, notifications, analytics, AI, or
-  resume parsing.
+- No AI/ML, embeddings, semantic search, notifications, analytics, or resume parsing
+  (matching is rule-based and explainable — not AI).
 - No resume upload/storage (deferred to **Slice B**).
 - No administrator UI for organizations/departments; those mutations are
   Administrator-only via the API/Swagger for now.

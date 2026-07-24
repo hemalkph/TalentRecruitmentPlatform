@@ -13,6 +13,7 @@ using TalentRecruitment.API.Repositories;
 using TalentRecruitment.API.Repositories.Interfaces;
 using TalentRecruitment.API.Services;
 using TalentRecruitment.API.Services.Interfaces;
+using TalentRecruitment.API.Services.Matching;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -100,6 +101,11 @@ builder.Services.AddScoped<IJobRepository, JobRepository>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddScoped<IApplicationRepository, ApplicationRepository>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
+// Matching (Member 5): the scoring strategy is stateless and pure ⇒ Singleton;
+// the repository/service depend on the scoped DbContext ⇒ Scoped.
+builder.Services.AddSingleton<IMatchScoringStrategy, SkillExperienceMatchScoringStrategy>();
+builder.Services.AddScoped<IMatchingRepository, MatchingRepository>();
+builder.Services.AddScoped<IMatchingService, MatchingService>();
 
 // Serialize/accept enums as readable strings (e.g. "Intermediate", not 1).
 builder.Services.AddControllers()

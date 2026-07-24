@@ -112,11 +112,14 @@ export function JobDetailsPage() {
               </div>
             )}
 
-            {/* Only candidates can apply; the job shown here is always Published & open. */}
+            {/* Matching + applying are candidate-only; the job here is always Published & open. */}
             {isCandidate && (
-              <div className="app-actions">
+              <div className="app-actions app-actions--row">
                 <Link className="auth-button" to={`/jobs/${job.id}/apply`}>
                   Apply for this job
+                </Link>
+                <Link className="auth-button auth-button--ghost" to={`/jobs/${job.id}/match`}>
+                  View match
                 </Link>
               </div>
             )}
