@@ -1,107 +1,51 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../contexts/useAuth';
+import { Briefcase } from 'lucide-react';
+import { useAuth } from '@/contexts/useAuth';
+import { getPrimaryRole } from '@/components/layout/RoleNavigation';
+import { CandidateDashboard } from '@/components/dashboard/CandidateDashboard';
+import { RecruiterDashboard } from '@/components/dashboard/RecruiterDashboard';
+import { HiringManagerDashboard } from '@/components/dashboard/HiringManagerDashboard';
+import { AdministratorDashboard } from '@/components/dashboard/AdministratorDashboard';
+import { DashboardPageHeader } from '@/components/layout/DashboardPageHeader';
+import { DashboardEmptyState } from '@/components/dashboard/DashboardEmptyState';
+import { Button } from '@/components/ui/button';
 
+/**
+ * Role-aware dashboard entry. Renders the dashboard for the user's primary
+ * (most-privileged) role. A single account with several roles reaches the other
+ * areas through the sidebar, which lists every role's destinations.
+ */
 export function DashboardPage() {
-  const { user, logout } = useAuth();
-  const roles = user?.roles ?? [];
-  const isCandidate = roles.includes('Candidate');
-  const isRecruiter = roles.includes('Recruiter');
-  const isHiringManager = roles.includes('HiringManager');
-  const isAdministrator = roles.includes('Administrator');
+  const { user } = useAuth();
+  const primaryRole = getPrimaryRole(user?.roles ?? []);
 
-  return (
-    <main className="dashboard-page">
-      <section className="dashboard-card">
-        <header className="dashboard-header">
-          <div>
-            <p className="auth-eyebrow">Talent Recruitment Platform</p>
-            <h1 className="dashboard-title">Dashboard</h1>
-          </div>
-          <button type="button" className="auth-button auth-button--ghost" onClick={logout}>
-            Log out
-          </button>
-        </header>
-
-        {user ? (
-          <dl className="dashboard-details">
-            <div>
-              <dt>Full name</dt>
-              <dd>{user.fullName}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
-            </div>
-            <div>
-              <dt>Roles</dt>
-              <dd>{user.roles.length > 0 ? user.roles.join(', ') : '—'}</dd>
-            </div>
-            <div>
-              <dt>Member since</dt>
-              <dd>{new Date(user.createdAtUtc).toLocaleString()}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="auth-status-screen">Loading your profile…</p>
-        )}
-
-        <nav className="dashboard-nav">
-          {isCandidate && (
-            <Link className="auth-button" to="/candidate/profile">
-              Candidate profile
-            </Link>
-          )}
-          {isCandidate && (
-            <Link className="auth-button" to="/candidate/recommendations">
-              Recommended jobs
-            </Link>
-          )}
-          {isCandidate && (
-            <Link className="auth-button" to="/candidate/applications">
-              My applications
-            </Link>
-          )}
-          {isCandidate && (
-            <Link className="auth-button" to="/candidate/interviews">
-              My interviews
-            </Link>
-          )}
-          {isRecruiter && (
-            <Link className="auth-button" to="/recruiter/jobs">
-              Manage jobs
-            </Link>
-          )}
-          {isRecruiter && (
-            <Link className="auth-button" to="/recruiter/analytics">
-              Analytics
-            </Link>
-          )}
-          {isHiringManager && (
-            <Link className="auth-button" to="/hiring-manager/interviews">
-              Assigned interviews
-            </Link>
-          )}
-          {isAdministrator && (
-            <Link className="auth-button" to="/admin/users">
-              User management
-            </Link>
-          )}
-          {isAdministrator && (
-            <Link className="auth-button" to="/admin/analytics">
-              Platform analytics
-            </Link>
-          )}
-          {isAdministrator && (
-            <Link className="auth-button" to="/admin/audit-logs">
-              Audit logs
-            </Link>
-          )}
-          {/* Browse jobs is available to every authenticated role. */}
-          <Link className="auth-button auth-button--ghost" to="/jobs">
-            Browse jobs
-          </Link>
-        </nav>
-      </section>
-    </main>
-  );
+  switch (primaryRole) {
+    case 'Administrator':
+      return <AdministratorDashboard />;
+    case 'Recruiter':
+      return <RecruiterDashboard />;
+    case 'HiringManager':
+      return <HiringManagerDashboard />;
+    case 'Candidate':
+      return <CandidateDashboard />;
+    default:
+      return (
+        <main className="flex flex-1 flex-col gap-6">
+          <DashboardPageHeader
+            title="Welcome"
+            description="Your account doesn't have a workspace role assigned yet."
+          />
+          <DashboardEmptyState
+            icon={Briefcase}
+            title="No workspace assigned"
+            description="An administrator can assign your role. In the meantime you can browse published jobs."
+            action={
+              <Button asChild>
+                <Link to="/jobs">Browse jobs</Link>
+              </Button>
+            }
+          />
+        </main>
+      );
+  }
 }
