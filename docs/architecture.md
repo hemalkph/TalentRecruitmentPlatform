@@ -332,15 +332,63 @@ shared `Skill` table from Candidate Management. It further populates every layer
   `ProtectedRoute` (any authenticated user). Create/Edit share a reusable `JobForm`.
   `jobService` / `organizationService` centralise the API calls; role guards are UX only.
 
-## Current limitations (through Job & Organization Management)
+## Job Applications (Member 4)
+
+Member 4 adds candidate applications and recruiter applicant management, layered on the
+candidate profile and job lifecycle (Phase A backend + Phase B frontend).
+
+- **Domain:** `JobApplication` and `ApplicationStatusHistory` entities; the
+  `ApplicationStatus` enum (stored as a string). Navigations added to
+  `CandidateProfile.Applications`, `JobPosting.Applications`, and
+  `ApplicationUser.ApplicationStatusChanges` (authentication unchanged).
+- **Application/Service:** `ApplicationService` holds ownership rules, the
+  application preconditions (profile required; job Published and not expired), the
+  status-transition matrix, and immutable history writes, behind `IApplicationService`.
+- **Infrastructure/Data-access:** a **specific** `IApplicationRepository` /
+  `ApplicationRepository` (no generic repository) for candidate-owned and
+  recruiter-owned queries, duplicate detection, insertion, and tracked mutation loads.
+  `ApplicationDbContext` remains the Unit of Work; the repository never calls SaveChanges.
+- **API/Controller:** `CandidateApplicationsController` (Candidate) and
+  `RecruiterApplicationsController` (Recruiter). Candidate/recruiter ids come from the
+  JWT via `ClaimsPrincipal.GetUserId()`.
+- **Database:** the `AddJobApplicationsAndStatusHistory` migration.
+
+### Data model & rules
+
+- A unique index on `(JobPostingId, CandidateProfileId)` enforces one application per
+  candidate per job. `JobApplication → JobPosting` and `→ CandidateProfile` are
+  **Restrict**; `ApplicationStatusHistory → JobApplication` is **Cascade** and
+  `→ ApplicationUser` is **Restrict**.
+- Applying creates `Submitted` and an initial history record (`null → Submitted`).
+  Recruiter transitions: `Submitted → UnderReview/Rejected`,
+  `UnderReview → Shortlisted/Rejected`, `Shortlisted → InterviewScheduled/Rejected`,
+  `InterviewScheduled → Selected/Rejected`. `Selected`/`Rejected`/`Withdrawn` are
+  terminal; recruiters can never set `Withdrawn` (only the candidate withdraws).
+  Invalid transitions return 409. Every change appends immutable history.
+- Ownership: candidates access only their own applications; recruiters access only
+  applicants to jobs they created; cross-owner access is **404**.
+
+### Frontend
+
+- Candidates apply from `JobDetailsPage` (Apply shown to candidates only) via
+  `/jobs/:jobId/apply`, and track/withdraw at `/candidate/applications[/:id]`
+  (`CandidateRoute`). Recruiters manage applicants at
+  `/recruiter/jobs/:jobId/applications` and `/recruiter/applications/:id`
+  (`RecruiterRoute`), with a status-update control that offers only valid next statuses.
+  A shared `ApplicationStatusTimeline` renders read-only history; `applicationService`
+  centralises the calls and never sends candidate/recruiter ids. Role guards are UX only —
+  the backend remains authoritative.
+
+## Current limitations (through Job Applications)
 
 Implemented so far: foundation (Stage 0), authentication (Stage 1), candidate
-profile/skill management (Slice A), and job/organization management (Member 3). The
-following remain intentionally **not** implemented:
+profile/skill management (Slice A), job/organization management (Member 3), and job
+applications (Member 4, backend). The following remain intentionally **not** implemented:
 
-- No **job applications** or anything downstream — application tracking, candidate
-  matching/ranking, recommendations, interviews, hiring-manager evaluations,
-  notifications, analytics, or AI. These are deferred to **Member 4**.
+- No **interview scheduling or interview entities**, and no hiring-manager evaluations
+  — deferred to **Member 6** (`InterviewScheduled` is only an application status here).
+- No candidate matching/ranking, recommendations, notifications, analytics, AI, or
+  resume parsing.
 - No resume upload/storage (deferred to **Slice B**).
 - No administrator UI for organizations/departments; those mutations are
   Administrator-only via the API/Swagger for now.
