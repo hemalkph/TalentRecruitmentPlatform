@@ -49,6 +49,11 @@ export function DashboardPage() {
               Candidate profile
             </Link>
           )}
+          {isCandidate && (
+            <Link className="auth-button" to="/candidate/applications">
+              My applications
+            </Link>
+          )}
           {isRecruiter && (
             <Link className="auth-button" to="/recruiter/jobs">
               Manage jobs

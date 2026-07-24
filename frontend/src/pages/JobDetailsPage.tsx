@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { jobService } from '../services/jobService';
 import { ApiError } from '../services/apiClient';
+import { useAuth } from '../contexts/useAuth';
 import { EMPLOYMENT_TYPE_LABELS, WORKPLACE_TYPE_LABELS } from '../types/job';
 import type { PublishedJobDetails } from '../types/job';
 import { formatDate, formatSalary } from '../utils/jobFormat';
 
 export function JobDetailsPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const isCandidate = user?.roles.includes('Candidate') ?? false;
   const [job, setJob] = useState<PublishedJobDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -109,9 +112,14 @@ export function JobDetailsPage() {
               </div>
             )}
 
-            <p className="job-details__note">
-              Applications will be available in the next development stage.
-            </p>
+            {/* Only candidates can apply; the job shown here is always Published & open. */}
+            {isCandidate && (
+              <div className="app-actions">
+                <Link className="auth-button" to={`/jobs/${job.id}/apply`}>
+                  Apply for this job
+                </Link>
+              </div>
+            )}
           </section>
         ) : null}
       </div>

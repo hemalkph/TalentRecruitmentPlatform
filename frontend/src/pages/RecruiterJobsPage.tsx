@@ -94,6 +94,12 @@ export function RecruiterJobsPage() {
                   <Link className="auth-button auth-button--ghost" to={`/recruiter/jobs/${job.id}/edit`}>
                     Edit
                   </Link>
+                  {/* Only jobs past Draft can have received applications. */}
+                  {job.status !== 'Draft' && (
+                    <Link className="auth-button auth-button--ghost" to={`/recruiter/jobs/${job.id}/applications`}>
+                      View applicants
+                    </Link>
+                  )}
                   {job.status === 'Draft' && (
                     <button
                       type="button"

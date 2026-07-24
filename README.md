@@ -265,6 +265,34 @@ Optional Recruiter seeding mirrors the admin seed (`SeedRecruiter:Email` /
 `:Password` / `:FullName`, all required). See
 [`docs/contributions/member-3.md`](docs/contributions/member-3.md).
 
+## Application endpoints (Member 4)
+
+Candidates apply to published jobs and track their applications; recruiters manage
+applicants for their own jobs. Candidate and recruiter ids come only from the JWT —
+never the request body. Status is a readable string (e.g. `"UnderReview"`). The React
+SPA now covers the full workflow (apply, candidate tracking + withdrawal, recruiter
+applicant management + status updates).
+
+| Method | Route | Auth | Success | Notable failures |
+| ------ | ----- | ---- | ------- | ---------------- |
+| POST   | `/api/jobs/{jobId}/applications` | Candidate | 201 | 400 (no profile), 404 (job not open), 409 (dup) |
+| GET    | `/api/candidates/me/applications` | Candidate | 200 | 401 |
+| GET    | `/api/candidates/me/applications/{id}` | Candidate | 200 | 404 |
+| PATCH  | `/api/candidates/me/applications/{id}/withdraw` | Candidate | 200 | 404, 409 (terminal) |
+| GET    | `/api/recruiter/jobs/{jobId}/applications` | Recruiter | 200 | 404 (not owner) |
+| GET    | `/api/recruiter/applications/{id}` | Recruiter | 200 | 404 |
+| PATCH  | `/api/recruiter/applications/{id}/status` | Recruiter | 200 | 404, 409 (invalid transition) |
+
+Status lifecycle: `Submitted → UnderReview → Shortlisted → InterviewScheduled → Selected`,
+with `Rejected` reachable from any active state and `Withdrawn` set only by the
+candidate. `Selected`/`Rejected`/`Withdrawn` are terminal; invalid transitions return
+409. A candidate may apply to a job at most once (unique index). Every status change
+writes an immutable history record (from/to status, JWT user id, optional note,
+timestamp). The candidate application UI lives under `/candidate/applications` and
+`/jobs/:jobId/apply` (Candidate-only); recruiter applicant management under
+`/recruiter/jobs/:jobId/applications` and `/recruiter/applications/:id` (Recruiter-only).
+See [`docs/contributions/member-4.md`](docs/contributions/member-4.md).
+
 ## JWT browser-storage trade-off
 
 For this prototype the frontend stores the JWT in `localStorage` (simple and survives
@@ -275,8 +303,9 @@ client-side — never passwords or profile data.
 
 ## Current implementation status
 
-Stage 0 (foundation), Stage 1 (authentication), Candidate Management Slice A, and Job &
-Organization Management (Member 3) are complete:
+Stage 0 (foundation), Stage 1 (authentication), Candidate Management Slice A, Job &
+Organization Management (Member 3), and Job Applications (Member 4, backend + frontend)
+are complete:
 
 - ✅ ASP.NET Core 10 Web API (controllers), `GET /api/health`, dev CORS to `http://localhost:5173`
 - ✅ EF Core 10 + Azure SQL (`UseSqlServer` + retry), `ApplicationDbContext`, migrations
@@ -290,12 +319,15 @@ Organization Management (Member 3) are complete:
 - ✅ Specific `IJobRepository`; `ApplicationDbContext` as the Unit of Work; optional Recruiter seeding
 - ✅ Backend role authorization; recruiter ownership scoped to the JWT id (cross-recruiter → 404)
 - ✅ React SPA: auth context, protected + Candidate/Recruiter role routes, recruiter & browse pages
-- ✅ xUnit tests (62): JWT, DTO validation, candidate + job/organization services (real SQLite relational DB)
+- ✅ Job applications: apply once per job, candidate tracking + withdrawal, recruiter status transitions
+- ✅ Immutable application status-history with an enforced transition matrix; specific `IApplicationRepository`
+- ✅ Application frontend: candidate apply/tracking/withdraw + recruiter applicant management with status-history timeline
+- ✅ xUnit tests (88): JWT, DTO validation, candidate + job/organization + application services (real SQLite relational DB)
 
-Not yet implemented (later work): job applications and everything downstream — application
-tracking, matching/ranking, recommendations, interviews, hiring-manager evaluations,
-notifications, analytics, AI (deferred to **Member 4**) — resume upload/storage (Slice B),
-a full administrator UI, and refresh tokens. See `docs/architecture.md`.
+Not yet implemented (later work): interview scheduling/entities and hiring-manager
+evaluations (deferred to **Member 6**); candidate matching/ranking, recommendations,
+notifications, analytics, AI, and resume parsing; resume upload/storage (Slice B); a full
+administrator UI; and refresh tokens. See `docs/architecture.md`.
 
 ## Database note for Apple Silicon
 

@@ -11,6 +11,11 @@ import { CreateJobPage } from './pages/CreateJobPage';
 import { EditJobPage } from './pages/EditJobPage';
 import { JobsPage } from './pages/JobsPage';
 import { JobDetailsPage } from './pages/JobDetailsPage';
+import { ApplyToJobPage } from './pages/ApplyToJobPage';
+import { CandidateApplicationsPage } from './pages/CandidateApplicationsPage';
+import { CandidateApplicationDetailsPage } from './pages/CandidateApplicationDetailsPage';
+import { RecruiterJobApplicationsPage } from './pages/RecruiterJobApplicationsPage';
+import { RecruiterApplicationDetailsPage } from './pages/RecruiterApplicationDetailsPage';
 import './App.css';
 
 function App() {
@@ -26,11 +31,18 @@ function App() {
       </Route>
       <Route element={<CandidateRoute />}>
         <Route path="/candidate/profile" element={<CandidateProfilePage />} />
+        {/* Applying and application tracking — Candidate role. */}
+        <Route path="/jobs/:jobId/apply" element={<ApplyToJobPage />} />
+        <Route path="/candidate/applications" element={<CandidateApplicationsPage />} />
+        <Route path="/candidate/applications/:applicationId" element={<CandidateApplicationDetailsPage />} />
       </Route>
       <Route element={<RecruiterRoute />}>
         <Route path="/recruiter/jobs" element={<RecruiterJobsPage />} />
         <Route path="/recruiter/jobs/new" element={<CreateJobPage />} />
         <Route path="/recruiter/jobs/:id/edit" element={<EditJobPage />} />
+        {/* Applicant management — Recruiter role. */}
+        <Route path="/recruiter/jobs/:jobId/applications" element={<RecruiterJobApplicationsPage />} />
+        <Route path="/recruiter/applications/:applicationId" element={<RecruiterApplicationDetailsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

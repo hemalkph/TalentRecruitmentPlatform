@@ -153,6 +153,43 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("JobApplicationId", "ChangedAtUtc");
+
+                    b.ToTable("ApplicationStatusHistories");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -342,6 +379,50 @@ namespace TalentRecruitment.API.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Departments");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AppliedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CoverLetter")
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("WithdrawnAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("JobPostingId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("JobPostingId", "CandidateProfileId")
+                        .IsUnique();
+
+                    b.ToTable("JobApplications");
                 });
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobPosting", b =>
@@ -598,6 +679,25 @@ namespace TalentRecruitment.API.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "ChangedByUser")
+                        .WithMany("ApplicationStatusChanges")
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.JobApplication", "JobApplication")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("JobApplication");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
                 {
                     b.HasOne("TalentRecruitment.API.Domain.Entities.ApplicationUser", "User")
@@ -637,6 +737,25 @@ namespace TalentRecruitment.API.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
+                {
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.CandidateProfile", "CandidateProfile")
+                        .WithMany("Applications")
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TalentRecruitment.API.Domain.Entities.JobPosting", "JobPosting")
+                        .WithMany("Applications")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("JobPosting");
                 });
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobPosting", b =>
@@ -687,6 +806,8 @@ namespace TalentRecruitment.API.Data.Migrations
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.ApplicationUser", b =>
                 {
+                    b.Navigation("ApplicationStatusChanges");
+
                     b.Navigation("CandidateProfile");
 
                     b.Navigation("CreatedJobPostings");
@@ -694,6 +815,8 @@ namespace TalentRecruitment.API.Data.Migrations
 
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.CandidateProfile", b =>
                 {
+                    b.Navigation("Applications");
+
                     b.Navigation("CandidateSkills");
                 });
 
@@ -702,8 +825,15 @@ namespace TalentRecruitment.API.Data.Migrations
                     b.Navigation("JobPostings");
                 });
 
+            modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobApplication", b =>
+                {
+                    b.Navigation("StatusHistory");
+                });
+
             modelBuilder.Entity("TalentRecruitment.API.Domain.Entities.JobPosting", b =>
                 {
+                    b.Navigation("Applications");
+
                     b.Navigation("JobSkills");
                 });
 

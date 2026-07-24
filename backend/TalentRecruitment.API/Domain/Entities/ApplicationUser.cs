@@ -28,4 +28,10 @@ public class ApplicationUser : IdentityUser<Guid>
     /// empty for non-recruiters and does not affect authentication behaviour.
     /// </summary>
     public ICollection<JobPosting> CreatedJobPostings { get; set; } = new List<JobPosting>();
+
+    /// <summary>
+    /// Application status changes this user made (as candidate or recruiter).
+    /// Optional navigation only; does not affect authentication behaviour.
+    /// </summary>
+    public ICollection<ApplicationStatusHistory> ApplicationStatusChanges { get; set; } = new List<ApplicationStatusHistory>();
 }
