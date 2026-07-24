@@ -47,6 +47,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var result = await _authService.LoginAsync(request);
@@ -54,6 +55,12 @@ public class AuthController : ControllerBase
         if (result.Succeeded)
         {
             return Ok(result.Response);
+        }
+
+        // A deactivated (locked-out) account is a distinct, non-secret state.
+        if (result.ErrorCode == AuthErrorCode.AccountDeactivated)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "This account has been deactivated." });
         }
 
         // Always generic for invalid credentials — never reveal which field was wrong.

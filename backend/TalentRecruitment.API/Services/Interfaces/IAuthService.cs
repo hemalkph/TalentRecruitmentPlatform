@@ -8,7 +8,10 @@ public enum AuthErrorCode
     None = 0,
     DuplicateEmail,
     InvalidCredentials,
-    ValidationFailed
+    ValidationFailed,
+
+    /// <summary>Credentials are valid but the account is administratively deactivated (locked out).</summary>
+    AccountDeactivated
 }
 
 /// <summary>Outcome of a registration or login operation.</summary>

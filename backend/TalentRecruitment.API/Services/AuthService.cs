@@ -68,6 +68,13 @@ public class AuthService : IAuthService
             return AuthResult.Failure(AuthErrorCode.InvalidCredentials, "Invalid email or password.");
         }
 
+        // Administrative deactivation uses ASP.NET Identity lockout; a locked-out account
+        // cannot obtain a new token. (Already-issued tokens remain valid until they expire.)
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            return AuthResult.Failure(AuthErrorCode.AccountDeactivated, "This account has been deactivated.");
+        }
+
         var response = await BuildAuthResponseAsync(user);
         return AuthResult.Success(response);
     }

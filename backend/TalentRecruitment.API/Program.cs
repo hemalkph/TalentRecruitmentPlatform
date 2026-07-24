@@ -106,6 +106,18 @@ builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddSingleton<IMatchScoringStrategy, SkillExperienceMatchScoringStrategy>();
 builder.Services.AddScoped<IMatchingRepository, MatchingRepository>();
 builder.Services.AddScoped<IMatchingService, MatchingService>();
+// Interviews & evaluations (Member 6 Phase A1).
+builder.Services.AddScoped<IInterviewRepository, InterviewRepository>();
+builder.Services.AddScoped<IInterviewEvaluationRepository, InterviewEvaluationRepository>();
+builder.Services.AddScoped<IInterviewService, InterviewService>();
+builder.Services.AddScoped<IInterviewEvaluationService, InterviewEvaluationService>();
+// Administration, analytics & audit logging (Member 6 Phase A2).
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IAdministrationRepository, AdministrationRepository>();
+builder.Services.AddScoped<IAdministrationService, AdministrationService>();
+builder.Services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
+builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 // Serialize/accept enums as readable strings (e.g. "Intermediate", not 1).
 builder.Services.AddControllers()
